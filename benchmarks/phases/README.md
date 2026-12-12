@@ -1,6 +1,6 @@
 # Phase times: signing (H versus O) and key expansion (P versus O)
 
-This directory splits the signing time of Pornin+SamplerZAC (H) and of our signer (O), and the key-expansion time of Pornin (P) and of ours (O), into fixed phases. H is the Table 1 Pornin+SamplerZAC build (`../table1/pornin_samplerzac.py`), linked with the leaf object of our library build; all builds use the Table 1 profile flags.
+The signing comparison pairs Pornin+SamplerZAC (H) with our signer (O). The expansion comparison pairs Pornin (P) with our implementation. All three variants of each implementation link their objects directly into the phase driver with the [same profile flags](../table1/README.md) and `-Wl,--gc-sections`. The hybrid links the same leaf object as our signer.
 
 ## Reporting rule (fixed before the measurement)
 
@@ -9,13 +9,13 @@ This directory splits the signing time of Pornin+SamplerZAC (H) and of our signe
 * Expansion rows: E0, E1, E2, E3.
 * Only instrumented builds give phase times. Each implementation also runs a probe-off twin (the same patched sources with empty markers) and the plain build.
 * Aggregation: per-call arithmetic means over the instrumented calls, so that the rows add up. For every implementation and degree the summary reports the mean of each row, A = Σ row means (the mean of the per-call sums), the means I (instrumented), T (twin) and U (plain) of the outer time, I − A, I − U, 100 (I − U)/U, T − U, and the attempts per call. Between the implementations it reports the difference of each row mean (H − O, P − O) with a 95% interval from resampling whole passes. Medians of the same quantities are kept as auxiliary values. The marker cost is calibrated on the measurement CPU after pinning.
-* The headline signing gains come from the uninstrumented Table 1 run (`../table1/decompose.py`), not from this measurement. A phase difference is shown as measured and is not added to the headline.
+* The headline signing gains come from the main signing benchmark (`../table1/decompose.py`), not from this measurement. A phase difference is shown as measured and is not added to the headline.
 
 ## Phase boundaries
 
 | Row | H: Pornin `sign_ext.c` + SamplerZAC | O: `sign_direct.c` |
 |---|---|---|
-| S0 | `fndsa_signexp_seeded_temp` entry to the attempt loop; after the loop | `sign_from` entry (arguments, mu, hedge seed, alignment of the caller's workspace); after the loop, clearing the output if no signature was written and erasing the used workspace, the SHAKE state and the seed. No allocation or release: the driver passes the workspace (`falcon_sign_tmp`), as Table 1 does |
+| S0 | `fndsa_signexp_seeded_temp` entry to the attempt loop; after the loop | `sign_from` entry (arguments, mu, hedge seed, alignment of the caller's workspace); after the loop, clearing the output if no signature was written and erasing the used workspace, the SHAKE state and the seed. No allocation or release: the driver passes the workspace (`falcon_sign_tmp`), as in the main benchmark |
 | S1 | loop start: counter, SHAKE, salt, `hash_to_point` | `sign_attempt` start, in Pornin's order: seed and counter byte (followed by the rest of LEB128(j) for j ≥ 128), SHAKE, salt written into the signature, `hash_to_point` |
 | S2 | target and center preparation: the target's conversion and NTT modulo q, then c·F and c·f modulo q | the same |
 | W | copies of the products, right walk, root multiplication, left walk | `memcpy` and `sample_pair` (both walks and the root multiplication) |
@@ -34,7 +34,7 @@ This directory splits the signing time of Pornin+SamplerZAC (H) and of our signe
 ## Checks
 
 * The instrumented and twin builds must give byte-identical signatures (signing) and expanded keys (expansion) to the plain build; our expanded keys must match `../table1/inputs.json`. The drivers verify every signature with the implementation's verifier.
-* The run refuses uncommitted code (`--allow-dirty` for test runs), exports the pinned commit with `git archive`, writes results outside the repository and records the manifest of Table 1, the patched-file hashes, the leaf object hash, the executable hashes and the marker cost (`marker_ns`, from 10^6 markers).
+* The run refuses uncommitted code (`--allow-dirty` for test runs), exports the pinned commit with `git archive`, writes results outside the repository and records the build manifest, the patched-file hashes, the leaf object hash, the executable hashes and the marker cost (`marker_ns`, from 10^6 markers).
 
 ## Run
 
@@ -43,7 +43,7 @@ python3 -B benchmarks/phases/phases.py --pornin WORKDIR/up-pornin --out WORKDIR/
 python3 -B benchmarks/phases/phases.py --pornin WORKDIR/up-pornin --out WORKDIR/phases-avx2 --profile avx2
 ```
 
-Signing: 20 passes × keys × (4 warmups + 32 calls) per process; expansion: 5 passes × keys × (6 warmups + 128 calls) per process; six builds per measurement, rotated by key position and pass. The keys are those of Table 1. Output: `summary.json`, `phases_sign.csv.gz` and `phases_expand.csv.gz` (per call: pass, degree, key, position, implementation, build, counter, outer time, attempts and the phase times).
+Signing: 20 passes × keys × (4 warmups + 32 calls) per process; expansion: 5 passes × keys × (6 warmups + 128 calls) per process; six builds per measurement, rotated by key position and pass. The keys are those of the main benchmark. Output: `summary.json`, `phases_sign.csv.gz` and `phases_expand.csv.gz` (per call: pass, degree, key, position, implementation, build, counter, outer time, attempts and the phase times).
 
 ## Files
 

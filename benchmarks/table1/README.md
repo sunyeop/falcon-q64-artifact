@@ -1,22 +1,22 @@
-# Table 1: key expansion and signing of fixed-point C implementations
+# Key expansion and signing in fixed-point C
 
-This directory contains the harness behind Table 1 of the papers and the split of the signing-time difference at Pornin+SamplerZAC. It measures:
+The [preliminary paper](../../paper/falcon_preliminary.pdf) compares signing and expansion in Table 2 and measures the effect of replacing the sampler in Table 4. Both tables use the same timing runs.
 
 * **Ours** (O): `implementation/c` of this repository: the SamplerZAC signer (376 SHAKE256 bytes per 128 draws, Falcon+ retry rule) and its key expansion. Transforms are not cached.
 * **Pornin** (P): `c-fn-dsa-fx32.64` at `10e9c031bce4705965305bb7e5923f8cd8e286e5`, unmodified.
 * **CRYPTO**: De Almeida Braga et al., `fixed-point-c` at `ad1e5bf7714d53230ad457364db8a46a1b459c94`, fixed-point mode 2, unmodified, with its own sampler and ChaCha20.
 * **Pornin+SamplerZAC** (H, signing only): Pornin's signer in which the two `x_sampler_next` calls of the expanded-key leaf become one call of our SamplerZAC on the pair (`pornin_samplerzac.py`). Centers, residuals, divisions, FFT, NTT, expansion and the retry loop stay Pornin's. H is linked with the `direct_leaf_group.o` that our library build produced, with the same flags as O.
-* **Decoder control** (AVX2 signing only, not a Table 1 row): our library built with `SCALAR_DECODER=1`, which decodes the sampler descriptors with the scalar decoder (the method of the Rust crate) instead of our AVX2 decoder. Its signatures must equal those of O.
+* **Decoder control** (AVX2 signing only): our library built with `SCALAR_DECODER=1`, which decodes the sampler descriptors with the scalar decoder (the method of the Rust crate) instead of our AVX2 decoder. Its signatures must equal those of O.
 
 Each implementation keeps its own random generator; H uses Pornin's SHAKE stream.
 
 ## Reproduce
 
-On x86-64 Linux with Python 3, Git, GNU Make, tar, `ar` and Clang 18, from a clean checkout:
+On x86-64 Linux with Python 3, Git, GNU Make, tar, GNU binutils (`ar`, `nm`, `readelf`, `ld`) and Clang 18, run the following commands from a clean checkout.
 
 ```sh
 bash benchmarks/table1/run.sh WORKDIR        # full run; WORKDIR must lie outside this repository
-python3 -B benchmarks/table1/verify.py WORKDIR
+python3 -B benchmarks/table1/verify.py WORKDIR --require-uniform-linking
 python3 -B benchmarks/table1/decompose.py WORKDIR
 ```
 
@@ -30,10 +30,16 @@ Each `summary.json` contains a manifest: the commit and the tree hashes of `impl
 
 ## Build profiles
 
-The two profiles carry the names of the papers; the scripts and result directories call them `scalar` and `avx2`. All builds use `-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic`.
+The scripts use `scalar` for portable C and `avx2` for AVX2. Both profiles use `-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -ffunction-sections -fdata-sections`.
 
 * **Portable** (`--profile scalar`): `-march=x86-64` without auto-vectorization (`-fno-vectorize -fno-slp-vectorize`) and without explicit SIMD paths (`FNDSA_SSE2=0`, `FNDSA_AVX2=0`, `FNDSA_NEON=0`, `FNDSA_NEON_SHA3=0`, `FNDSA_UNALIGNED_16=0`, `FNDSA_UNALIGNED_64=0` for Pornin, H and ours; `FALCON_AVX2=0 NTRUGEN_AVX2=0` for CRYPTO). Our library is built with `SIMD=0`.
 * **AVX2** (`--profile avx2`): `-march=x86-64-v3` with auto-vectorization and every hand-written SSE2/AVX2 path of each code base (ours with `SIMD=auto`). CRYPTO is built with `FALCON_FPR_MODE=2 FALCON_AVX2=0 NTRUGEN_AVX2=0` and auto-vectorization: its fixed-point mode has no hand-written AVX2 path.
+
+## Linking
+
+For signing, each driver links its implementation’s object files directly, including the hybrid and decoder controls. A shared library prepares inputs outside the timed signing calls. For expansion, each implementation uses a shared library built with `-fvisibility=hidden -shared -Wl,-z,defs`. Only the adapter functions are exported.
+
+All timed builds use `-Wl,--gc-sections` to discard unreferenced sections. The script records the executable dependencies (`readelf -dW`) and the expansion libraries’ exports (`nm -D`). It checks these records and the link commands with `verify.py --require-uniform-linking`. Omit this option when checking the [earlier archive](../../results/campaign_20261209/SUMMARY.md), which predates these records.
 
 ## Protocol
 
@@ -59,7 +65,7 @@ The phase split of signing (H versus O) and expansion (P versus O) is in [`../ph
 
 ## Results
 
-A run writes its results to `WORKDIR` outside the repository. The Table 1 numbers of the papers come from a run of `run.sh` at commit `8a187794b2ece344ea66fd5917bc7af5cf5ec9ff` on an Intel Core i7-9700K (logical CPU 3, Clang 18.1.3, Linux under WSL2), stored in `results/campaign_20261209/` (`scalar-sign`, `scalar-expand`, `avx2-sign`, `avx2-expand`, `decompose.json`). The C sources, test keys and benchmark scripts in this snapshot match the measurement revision. To repeat the run, execute `bash benchmarks/table1/run.sh WORKDIR` from the repository root. `verify.py` recomputes every count, median and pass or series median from the raw files, fails if a required signer or a (pass, key, signer) cell is missing, and checks that the four runs share the commit, a clean tree, the compiler, the kernel, the processor and the CPU affinity. It prints the Table 1 rows (CRYPTO, Pornin, ours), the reductions 1 − ours/other, and H and the decoder control as controls.
+The [timing archive](../../results/campaign_20261213/SUMMARY.md) contains the raw data and build records for commit `816297c7b6bc6677767cd2f1458f6860214cfd1c`. The machine was an Intel Core i7-9700K (logical CPU 3, Clang 18.1.3, Linux under WSL2). The verifier recomputes counts, pooled medians and medians by pass or series. It also checks that all four runs used the same clean revision, compiler, kernel, CPU and affinity.
 
 ## Files
 
@@ -68,6 +74,6 @@ A run writes its results to `WORKDIR` outside the repository. The Table 1 number
 * `inputs.json`: keys, pinned comparator repositories and revisions, driver and key-input hashes.
 * `comparators.py`: unit lists, source pinning, `git archive` export and the manifest.
 * `keys.py`: CRYPTO key encoding.
-* `clock_api.c`, `braga_api.c`, `pornin_api.c`: expansion timers and wrappers.
+* `clock_api.c`, `braga_api.c`, `pornin_api.c`, `ours_api.c` provide the expansion timers and wrappers.
 
-`inputs.json`, `comparators.py`, `keys.py`, `clock_api.c` and the two wrappers are shared with [`../phases/`](../phases/README.md) and [`../samplerz_fullbyte/`](../samplerz_fullbyte/README.md).
+The [phase measurements](../phases/README.md) and [full-width SamplerZ test](../samplerz_fullbyte/README.md) reuse the inputs, compiler profiles and build helpers.

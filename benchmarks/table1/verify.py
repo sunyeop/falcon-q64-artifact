@@ -1,4 +1,4 @@
-"""Recompute Table 1 from the raw timings and check the recorded summaries.
+"""Recompute the pooled medians from the raw timings and check the recorded summaries.
 
 Usage: python3 -B benchmarks/table1/verify.py RESULTS_DIR [--allow-dirty]
 RESULTS_DIR holds scalar-sign, scalar-expand, avx2-sign and avx2-expand, each
@@ -132,7 +132,7 @@ def main():
                      for n in (512, 1024) for k in ("expand", "sign")]
             print(f"   {'reduction vs ' + NAMES[other].split(' (')[0]:34s} " + " ".join(
                 f"{c:{w}.2f}%" for c, w in zip(cells, (9, 9, 11, 9))))
-        print("   controls (signing only, not Table 1 rows):")
+        print("   controls (signing only):")
         for family in SIGN_REQUIRED[profile]:
             if family not in HEADLINE:
                 cells = [table[profile, "sign"][n, family] for n in (512, 1024)]
