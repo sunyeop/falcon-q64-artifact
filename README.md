@@ -1,6 +1,6 @@
 # Fixed-Point Falcon
 
-This repository accompanies the [preliminary version (PDF)](paper/falcon_preliminary.pdf) of *SamplerZAC: Fast Rejection-Free Leaf Sampling for Fixed-Point Falcon with Provable Security*. It contains the C and Rust signers, numerical checks and benchmark data. Both signers sample 128 integers from each 376-byte block of SHAKE256 output, evaluate one Gaussian weight per integer and use an 84-bit grid for the probability intervals.
+This repository accompanies the [preliminary version (PDF)](paper/falcon_preliminary.pdf) of *SamplerZAC: Fast Rejection-Free Leaf Sampling for Fixed-Point Falcon with Concrete Security*. It contains the C and Rust signers, numerical checks and benchmark data. Both signers sample 128 integers from each 376-byte block of SHAKE256 output, evaluate one Gaussian weight per integer and use an 84-bit grid for the probability intervals.
 
 The [signing times](results/campaign_20261209/SUMMARY.md) are measurements of C. Agreement between the two implementations is checked by [byte-for-byte comparisons](validation/README.md) on the test inputs.
 
@@ -25,11 +25,11 @@ The test keys in `implementation/keys` are public fixtures. The signature tests 
 * `benchmarks/`: the Table 1 protocol, the phase table, the full-width SamplerZ test and the Memcheck traces.
 * `results/campaign_20261209/`: the measurement campaign behind the papers' numbers ([SUMMARY.md](results/campaign_20261209/SUMMARY.md)): Table 1, the split of the signing time, the phase tables, the Pornin+SamplerZAC diagnostics, the full-width SamplerZ test, the Memcheck traces and the C-versus-Rust comparison, with the raw timing files.
 
-## Versions and claims
+## Security bound
 
-The preliminary paper bounds the additional loss from approximate signing for fewer than $2^{64}$ candidate attempts. The [numerical checks](checks/samplerzac.md) reproduce the sampler bounds used in that comparison.
+Theorem 2 of the [preliminary paper](paper/falcon_preliminary.pdf) covers up to $2^{64}$ adaptive **signing queries**. A call can take several attempts. Both signers report the number of retries with each signature or failure. The theorem assumes independent uniform attempt streams and a PRF advantage of at most $2^{-16}$ for the specified test of the salted hash, along with the key, arithmetic and hash-termination conditions in the paper.
 
-The [Lean development](lean/README.md#signing-queries) also proves a bound for up to $2^{64}$ adaptive **signing queries**. Both signers return the retry count with each signature or failure. Under the additional one-query assumption on the salted hash and the stated stream and termination hypotheses, the loss relative to the ideal signer is at most 0.171 bits for Falcon-512 and 0.448 bits for Falcon-1024.
+For ideal forgery bounds of $2^{-128}$ for Falcon-512 and $2^{-256}$ for Falcon-1024, the additional loss is at most 0.171 and 0.448 bits, respectively. The [Lean proofs](lean/README.md#signing-queries) include the retry estimate and the resulting query bound. The [Python checks](checks/samplerzac.md) reproduce the sampler estimates and a separate calculation for a fixed number of attempts.
 
 The manuscript and the C and Rust implementations use the key domain \(S\le16822,\ T\le16823\). Each degree has public lower and upper bounds on the stored reciprocal standard deviation (the isigma word of a leaf) and a public sampler scale (`implementation/c/src/params.h`, `implementation/rust/src/scalar.rs`). Both public implementations used for the timing comparison are pinned in the paper and in `benchmarks/table1/inputs.json`.
 

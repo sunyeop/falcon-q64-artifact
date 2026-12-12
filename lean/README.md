@@ -1,6 +1,6 @@
 # Rust translation and Lean proofs
 
-The [proof index](PAPER_AND_LEAN.md) lists the Lean declarations for the signing-query theorem and the results of the preliminary paper.
+The [proof index](PAPER_AND_LEAN.md) links Theorems 1 and 2 of the preliminary paper and their supporting results to the Lean declarations.
 
 The [SamplerZAC artifact](https://github.com/sunyeop/falcon-q64-artifact) includes the [preliminary paper](https://github.com/sunyeop/falcon-q64-artifact/blob/main/paper/falcon_preliminary.pdf) and these proofs in `lean/`. To verify the Lean sources, run `sha256sum -c SOURCES.sha256` in the proof directory.
 
@@ -16,7 +16,7 @@ The translation covers the [Rust crate](https://github.com/sunyeop/falcon-q64-ar
 
 A signing query can take several candidate attempts. Each completed call returns a signature or failure and its retry count. The adversary chooses the next request from those replies. The ideal and fixed-point experiments have the same interface.
 
-The query theorem assumes independent uniform attempt streams, termination of the target decoder for each possible request and salt, and a [one-query bound](FalconQ64/Math/QueryHash.lean) for each key and message representative. The test receives the first $4n$ bytes of SHAKE256 on the concatenation of a fresh 40-byte salt and the message representative. It returns one if the decoder runs out of input or the fixed-point attempt produces no signature. Its probability of returning one must differ by at most $2^{-16}$ between the salted hash and uniform bytes. The signer still uses the full hash stream.
+The query theorem assumes independent uniform attempt streams, termination of the target decoder for each possible request and salt, and a [PRF advantage bound](FalconQ64/Math/QueryHash.lean) for each key and message representative. The test receives the first $4n$ bytes of SHAKE256 on the concatenation of a fresh 40-byte salt and the message representative. It returns one if the decoder runs out of input or the fixed-point attempt produces no signature. Its probability of returning one must differ by at most $2^{-16}$ between the salted hash and uniform bytes. The signer still uses the full hash stream.
 
 | For at most $2^{64}$ signing queries | Falcon-512 | Falcon-1024 |
 |---|---:|---:|
