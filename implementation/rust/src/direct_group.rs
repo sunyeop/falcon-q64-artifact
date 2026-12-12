@@ -130,7 +130,7 @@ fn uses_neighbor(relative: u64, high: u64, low: u64, reserve_word: u64) -> bool 
     (relative < high) | ((relative == high) & (reserve_word < low))
 }
 
-#[allow(clippy::too_many_arguments)]
+// Each draw uses one prefix and consumes at most one reserve word.
 fn draw_one(mu: u64, cell: u32, scaled_square: u64, scale: u64,
             bytes: &[u8; BLOCK_BYTES], used: &mut u32) -> i32 {
     // |mu| and |signed| as the C `one_draw`: (x ^ -s) + s for the sign s.

@@ -3,7 +3,7 @@
 Run from the repository root on x86-64 Linux. These checks require Python 3.9 or later, GNU Make, GCC or Clang, Rust with Cargo, and the crate dependencies in `implementation/rust/Cargo.lock`. The stable Rust 1.100.0 toolchain and GCC 13 were used to test the release. Install the dependencies once, then run the validation offline.
 
 ```sh
-cargo fetch --locked --manifest-path implementation/rust/Cargo.toml
+(cd implementation/rust && cargo fetch --locked)
 python3 -B validation/check_implementations.py
 python3 -B validation/compare_signatures.py --cc gcc clang-18
 python3 -B validation/compare_signatures.py --cc gcc clang-18 --rounds 8 --forced-retry 25000000 53500000
@@ -14,7 +14,7 @@ python3 -B validation/selfadj_oracle.py --cc gcc clang-18   # needs python-flint
 
 The scripts build and test a temporary copy of the implementation. They cover the portable C build (`-march=x86-64` without auto-vectorization or SIMD paths), Rust and, where the CPU supports x86-64-v3, the AVX2 C build (`-march=x86-64-v3` with them).
 
-`check_implementations.py` runs the C self-tests (known answers, all 2^20 descriptor prefixes at both degrees, reserve words, attempt index, heap clearing) and the Rust tests, then compares the two languages on the known-answer inputs:
+`check_implementations.py` runs the C self-tests (known answers, all 2^20 descriptor prefixes at both degrees, reserve words, tree rounding and clipping, center limits, attempt index, heap clearing) and the Rust tests, then compares the two languages on the known-answer inputs:
 
 - For the 16 test key pairs, Rust and each C build expand the keys and sign four messages per key. The test compares all 16 expanded keys and all 64 signatures byte for byte and checks their recorded digests. It calls the pinned FN-DSA verifier, compares heap and caller-supplied expansion buffers at five address offsets, and compares single-call and reusable-key signing.
 - An independent Python calculation checks 10 further signatures across both degrees. It derives the salt and hash target, decodes the padded signature, reconstructs the other polynomial from the public key, and checks the coefficient cap and squared norm. Inputs include empty messages, SHAKE block boundaries and a 255-byte context.

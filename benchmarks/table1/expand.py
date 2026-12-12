@@ -1,4 +1,4 @@
-"""Key-expansion times of Table 1 for the three C implementations.
+"""Key expansion times for the three C implementations.
 
 All expansion libraries use the profile flags of measure.py, hide internal
 symbols and discard unreferenced sections. Our timer covers

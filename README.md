@@ -7,7 +7,7 @@ The [signing times](results/campaign_20261213/SUMMARY.md) are measurements of C.
 | Question | Reproduce from the repository root |
 |---|---|
 | Do the generator bounds, sampler constants and reported probability bounds hold? | Install `python -m pip install -r checks/requirements.txt` in a virtual environment and run `python checks/run.py`. For the generator alone use `python checks/run.py --only generator`. |
-| Do the implementations produce the recorded outputs? | On Linux run `make -C implementation/c test` and `cargo test --release --locked --manifest-path implementation/rust/Cargo.toml`. For the AVX2 build (`-march=x86-64-v3`) also run `make -C implementation/c test SIMD=auto`. |
+| Do the expanded keys and signatures match the recorded digests? | Run `make -C implementation/c test`, `make -C implementation/c test SIMD=auto` and `(cd implementation/rust && cargo test --release --locked)`. The C tests also verify each signature. |
 | Which C and Rust outputs agree? | Run `python3 -B validation/check_implementations.py --sanitizers` on Linux. The [implementation checks](validation/README.md) compare expanded keys and signatures byte for byte across Rust and the portable and AVX2 C builds, then check the signatures with the public verifier. |
 | Which statements does the Lean kernel check? | The [proof index](lean/PAPER_AND_LEAN.md) links the theorems to their proofs. The [Lean guide](lean/README.md) gives build instructions. The [signing-query bound](lean/FalconQ64/Refine/RustQueries.lean) covers the translated Rust attempts. |
 | How can I reproduce the signing and expansion results? | Run `bash benchmarks/table1/run.sh WORKDIR` on x86-64 Linux with a clean checkout and a work directory outside the repository. The [protocol](benchmarks/table1/README.md) covers the baselines, build flags and checks. The [timing archive](results/campaign_20261213/SUMMARY.md) includes the data for Tables 2 and 4 of the preliminary paper. |
@@ -27,11 +27,11 @@ The test keys in `implementation/keys` are public fixtures. The signature tests 
 
 ## Security bound
 
-Theorem 2 of the [preliminary paper](paper/falcon_preliminary.pdf) covers up to $2^{64}$ adaptive **signing queries**. A call can take several attempts. Both signers report the number of retries with each signature or failure. The theorem assumes independent uniform attempt streams and a PRF advantage of at most $2^{-16}$ for the specified test of the salted hash, along with the key, arithmetic and hash-termination conditions in the paper.
+Theorem 2 of the [preliminary paper](paper/falcon_preliminary.pdf) covers up to $2^{64}$ adaptive **signing queries**. A call can take several attempts. In the theorem, the adversary observes the retry count for each query, including failed calls. The C and Rust APIs return no retry count. The theorem assumes independent uniform attempt streams and a PRF advantage of at most $2^{-16}$ for the specified test of the salted hash, along with the key, arithmetic and hash-termination conditions in the paper.
 
 For ideal forgery bounds of $2^{-128}$ for Falcon-512 and $2^{-256}$ for Falcon-1024, the additional loss is at most 0.171 and 0.448 bits, respectively. The [Lean proofs](lean/README.md#signing-queries) include the retry estimate and the resulting query bound. The [Python checks](checks/samplerzac.md) reproduce the sampler estimates and a separate calculation for a fixed number of attempts.
 
-The manuscript and the C and Rust implementations use the key domain \(S\le16822,\ T\le16823\). Each degree has public lower and upper bounds on the stored reciprocal standard deviation (the isigma word of a leaf) and a public sampler scale (`implementation/c/src/params.h`, `implementation/rust/src/scalar.rs`). Both public implementations used for the timing comparison are pinned in the paper and in `benchmarks/table1/inputs.json`.
+The key expansion theorem assumes \(S\le16822,\ T\le16823\). Each degree has public lower and upper bounds on the stored reciprocal standard deviation (the isigma word of a leaf) and a public sampler scale (`implementation/c/src/params.h`, `implementation/rust/src/scalar.rs`). Both public implementations used for the timing comparison are pinned in the paper and in `benchmarks/table1/inputs.json`.
 
 The Rust crate gives the same expanded keys and signatures as the C library (`validation/compare_signatures.py`: 12,800 signatures, transcript SHA-256 `0ec887f0a2b9d846989eacbd617659b78a5af92d4fb169ff003dcce352a562e0`).
 

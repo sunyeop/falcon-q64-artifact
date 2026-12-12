@@ -1,4 +1,4 @@
-"""Pinned inputs, source pinning and the run manifest shared by Table 1, the
+"""Pinned inputs, source pinning and the run manifest shared by the main comparison, the
 phase measurements and the full-byte SamplerZ measurement.
 
 inputs.json fixes the fixture keys, the two published fixed-point

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Reproduce Table 1 (key expansion and signing, portable and AVX2 profiles; the scripts
+# Run the main comparison (key expansion and signing, portable and AVX2 profiles; the scripts
 # call them scalar and avx2) and the P/H/O decomposition of the signing time.
 #
 #   bash benchmarks/table1/run.sh [WORKDIR]

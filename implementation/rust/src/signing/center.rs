@@ -40,3 +40,11 @@ pub(super) fn checked_integer(integer: i32) -> (i32, bool) {
     let valid = (-32748 <= integer) & (integer <= 32746);
     (integer * i32::from(valid), !valid)
 }
+
+#[test]
+fn center_floor_limits_are_inclusive() {
+    assert_eq!(checked_integer(-32749), (0, true));
+    assert_eq!(checked_integer(-32748), (-32748, false));
+    assert_eq!(checked_integer(32746), (32746, false));
+    assert_eq!(checked_integer(32747), (0, true));
+}

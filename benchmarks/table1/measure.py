@@ -1,4 +1,4 @@
-"""Signing times of Table 1: our C signer, the two published fixed-point C
+"""Signing times for our C signer, the two published fixed-point C
 signers, Pornin+SamplerZAC and, in the AVX2 profile, our decoder control.
 
 Signers (families):
@@ -10,8 +10,7 @@ Signers (families):
   braga                De Almeida Braga et al., fixed-point mode 2.
   ours_scalar_decoder  AVX2 profile only: our library built with
                        SCALAR_DECODER=1 (the scalar descriptor decoder instead
-                       of our AVX2 decoder). A control, not a Table 1 row; its
-                       signatures must equal those of `ours`.
+                       of our AVX2 decoder). Its signatures must match `ours`.
 
 Every signer runs the driver benchmarks/sign_only.c, which times each public
 signing call, verifies each signature after the clock and writes it to a

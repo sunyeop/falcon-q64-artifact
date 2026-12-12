@@ -1,5 +1,5 @@
 {
-  "description": "Inputs shared by Table 1 and benchmarks/samplerz_fullbyte: the seven Falcon-512 and three Falcon-1024 fixture keys (degree, case index), the pinned comparator repositories and revisions (with the compiler flags of the portable profile in measure.py; the AVX2 profile replaces -march=x86-64 -fno-vectorize -fno-slp-vectorize by -march=x86-64-v3 and omits the -DFNDSA_*=0 definitions), the SHA-256 of the signing driver benchmarks/sign_only.c, and the SHA-256 of every key input: secret and public key, the re-encoding for De Almeida Braga et al., and our expanded key (field expanded).",
+  "description": "Inputs shared by the main benchmark and benchmarks/samplerz_fullbyte: the seven Falcon-512 and three Falcon-1024 fixture keys (degree, case index), the pinned comparator repositories and revisions (with the compiler flags of the portable profile in measure.py; the AVX2 profile replaces -march=x86-64 -fno-vectorize -fno-slp-vectorize by -march=x86-64-v3 and omits the -DFNDSA_*=0 definitions), the SHA-256 of the signing driver benchmarks/sign_only.c, and the SHA-256 of every key input: secret and public key, the re-encoding for De Almeida Braga et al., and our expanded key (field expanded).",
   "keys": [
     [
       512,

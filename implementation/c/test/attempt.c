@@ -38,8 +38,7 @@ static int attempt_result(const falcon_signing_key *k, uint32_t m, uint64_t atte
     uint8_t mu[64], seed[40];
     shake_context stream;
     if (!fndsa_compute_mu(mu, k->hashes, NULL, 0, FNDSA_HASH_ID_RAW, msg, sizeof msg)) exit(3);
-    memcpy(seed, k->hashes + 64, 40);
-    if (!make_seedbuf(seed, NULL, mu, entropy, 40, "FNDSAZAC")) exit(3);
+    derive_seed(&stream, seed, k, mu, entropy);
     rx *tree = malloc(n * (2 * sizeof(rx) + 5 * sizeof(uint16_t)));
     if (!tree) exit(3);
     struct sign_work w = {tree, NULL, NULL, NULL, NULL, NULL};
@@ -151,11 +150,10 @@ static int check_labels(const falcon_signing_key *k)
     }
     uint8_t msg[4] = {7, 0, 0, 0}, mu[64], seed[40], salt[40], expected[40];
     if (!fndsa_compute_mu(mu, k->hashes, NULL, 0, FNDSA_HASH_ID_RAW, msg, sizeof msg)) return 0;
-    memcpy(seed, k->hashes + 64, 40);
-    if (!make_seedbuf(seed, NULL, mu, entropy, 40, "FNDSAZAC")) return 0;
+    shake_context sc;
+    derive_seed(&sc, seed, k, mu, entropy);
     for (unsigned c = 1; c <= 2; c++) {
         attempt_result(k, 7, cases[c].attempt, salt);
-        shake_context sc;
         shake_init(&sc, 256); shake_inject(&sc, seed, 40); shake_inject(&sc, cases[c].bytes, cases[c].len);
         shake_flip(&sc); shake_extract(&sc, expected, 40);
         if (memcmp(salt, expected, 40)) return 0;
@@ -163,8 +161,25 @@ static int check_labels(const falcon_signing_key *k)
     return 1;
 }
 
+static int check_center_limits(void)
+{
+    unsigned bad = 0;
+    if (checked_integer(-32748, &bad) != -32748 || checked_integer(32746, &bad) != 32746 || bad)
+        return 0;
+    if (checked_integer(-32749, &bad) != 0 || !bad)
+        return 0;
+    if (checked_integer(1, &bad) != 1 || !bad)
+        return 0;
+    bad = 0;
+    return checked_integer(32747, &bad) == 0 && bad;
+}
+
 int main(int argc, char **argv)
 {
+    if (!check_center_limits()) {
+        fprintf(stderr, "center range check failed\n");
+        return 1;
+    }
     if (argc != 2) { fprintf(stderr, "usage: attempt KEYS_DIRECTORY\n"); return 2; }
     static uint8_t sk[4096], pk[4096];
     size_t sk_len = load(argv[1], "key", sk, sizeof sk), pk_len = load(argv[1], "public", pk, sizeof pk);

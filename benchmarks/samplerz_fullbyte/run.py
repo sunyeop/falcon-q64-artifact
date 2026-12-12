@@ -13,8 +13,8 @@ Variants (applied to fresh `git archive` exports of the pinned revisions):
 
 Build flags, driver (benchmarks/sign_only.c, unmodified), keys, CPU, clock and the
 pass structure (rotating order, 4 warmups + 32 timed signatures per key, implementation
-and pass, verification after each signature) are those of Table 1
-(benchmarks/table1/measure.py), as are the source pinning and the manifest
+and pass, verification after each signature) match the main signing benchmark
+(benchmarks/table1/measure.py). We also reuse its source pinning and manifest
 (benchmarks/table1/comparators.py): the run refuses uncommitted code, uses the
 driver and keys of the pinned commit and writes its results outside the
 repository. A separate counting build reports the PRNG bytes requested by the
@@ -41,7 +41,7 @@ sys.path.insert(0, str(HERE.parent / "table1"))
 from comparators import (BRAGA_KEYGEN, BRAGA_NTRU, BRAGA_UNITS, INPUTS as REFERENCE, PINS,  # noqa: E402
                          PORNIN_UNITS, check_outside, check_unchanged, export, export_ours, manifest, pin_source,
                          run_logged, sha)
-from keys import convert  # noqa: E402  (the Table 1 key converter for the CRYPTO encoding)
+from keys import convert  # noqa: E402  (the shared key converter for the CRYPTO encoding)
 from measure import BRAGA_FLAGS, EXE_LDFLAGS, PROFILES, check_executable  # noqa: E402
 
 VARIANTS = ("orig", "full8", "full8_u64")

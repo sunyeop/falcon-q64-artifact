@@ -698,9 +698,9 @@ fn reconstruct_candidate(
 
 /// Signing attempt `attempt`: the salt and the sampler bytes come from the
 /// pseudorandom stream SHAKE256(hedged ‖ LEB128(attempt)); the target and both centers are
-/// recomputed from that salt. Writes the salt to `b.salt`; the sampler
-/// state is set to zero by plain assignment when the attempt ends (see
-/// `clear_bytes`).
+/// recomputed from that salt. The attempt writes its salt to `b.salt`.
+/// At the end of the attempt, `sampler.clear()` resets the SHAKE reader
+/// by ordinary assignment.
 fn sample_attempt(
     key: &SigningKey<'_>, mu: &[u8; 64], hedged: &[u8; 40], attempt: u64, b: &mut AttemptBuffers<'_>,
 ) -> Option<bool> {

@@ -77,7 +77,7 @@ static __attribute__((target("avx2"))) void lift_inverse_avx2(uint32_t *a, size_
 static void lift_invert(uint32_t *a, size_t n)
 {
 #if GRAM_AVX2
-    if (__builtin_cpu_supports("avx2")) {
+    if (use_gram_avx2()) {
         lift_inverse_avx2(a, n);
         return;
     }
@@ -212,11 +212,12 @@ int falcon_prepare_q64(const uint8_t *sk, size_t sk_len, uint8_t *out, size_t ou
     shake_inject(&sc, sign_key_fgF, field << 1);
     shake_flip(&sc);
     shake_extract(&sc, out + size - 40, 40);
+    q64_erase(&sc, sizeof sc);
 
     const size_t buffers = 4;
     const size_t ntt_bytes = (buffers * sizeof(uint32_t) + 4) * n;
     const size_t word_bytes = (7 * n + n / 2) * sizeof(__int128);
-    uint32_t *ntt = malloc(ntt_bytes);
+    uint32_t *ntt = q64_take(ntt_bytes);
     if (!ntt) {
         /* the header and both hashes are already in out */
         memset(out, 0, size);
@@ -246,7 +247,7 @@ int falcon_prepare_q64(const uint8_t *sk, size_t sk_len, uint8_t *out, size_t ou
         key[1 + 2 * i] = (uint8_t)residue;
         key[2 + 2 * i] = (uint8_t)(residue >> 8);
     }
-    words = malloc(word_bytes);
+    words = q64_take(word_bytes);
     if (!words)
         goto cleanup;
     __int128 *diag = words, *root = diag + n / 2, *work = root + n;
@@ -267,7 +268,7 @@ cleanup:
     if (!result)
         memset(out, 0, size);
     /* The blocks hold f, g, F, their transforms and the tree words. */
-    free_secret(words, word_bytes);
-    free_secret(ntt, ntt_bytes);
+    q64_release_secret(words, word_bytes);
+    q64_release_secret(ntt, ntt_bytes);
     return result;
 }

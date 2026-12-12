@@ -2,6 +2,7 @@
  * at the leaves. Each signing attempt reads a fresh salt and sampler bytes from its
  * pseudorandom stream and recomputes its target (Falcon+ retry rule). */
 #include "sign.h"
+#include "erase.h"
 #include "direct_leaf.h"
 #include "params.h"
 #include "prepare.h"
@@ -34,17 +35,20 @@ static void read_word(rx out, const uint8_t *p)
     out[2] = 0u - (uint32_t)(g >> 63);
 }
 
-/* Clear secret data. With GCC and Clang, memset followed by a barrier that
- * claims to read the buffer keeps the store from being removed. */
-static void erase(void *data, size_t len)
+/* The expanded key already contains SHAKE256(f || g)[40].
+ * The caller provides all 40 entropy bytes. Reuse the attempt stream
+ * for the hedged seed, as each attempt initializes it afresh. */
+static void derive_seed(shake_context *stream, uint8_t seed[40],
+                        const falcon_signing_key *k, const uint8_t mu[64],
+                        const uint8_t entropy[40])
 {
-#if defined(__GNUC__) || defined(__clang__)
-    memset(data, 0, len);
-    __asm__ __volatile__("" : : "r"(data) : "memory");
-#else
-    volatile uint8_t *p = data;
-    while (len-- > 0) *p++ = 0;
-#endif
+    shake_init(stream, 256);
+    shake_inject(stream, "FNDSAZAC", 8);
+    shake_inject(stream, k->hashes + 64, 40);
+    shake_inject(stream, mu, 64);
+    shake_inject(stream, entropy, 40);
+    shake_flip(stream);
+    shake_extract(stream, seed, 40);
 }
 
 falcon_signing_key *falcon_signing_key_new(const uint8_t *payload, size_t len)
@@ -78,7 +82,7 @@ falcon_signing_key *falcon_signing_key_new(const uint8_t *payload, size_t len)
 
 void falcon_signing_key_free(falcon_signing_key *key)
 {
-    if (key) { erase(key, sizeof *key); free(key); }
+    if (key) { q64_erase(key, sizeof *key); free(key); }
 }
 
 struct walk_state {
@@ -88,6 +92,16 @@ struct walk_state {
     void *scratch;
     unsigned cursor, right_tree, bad_center;
 };
+
+/* The leaf adds an offset in [-18, 19] to the floor of the center.
+ * Keep the result in [-32766, 32765]. For an out-of-range floor,
+ * continue with zero and flag the call for failure after the walk. */
+static inline int32_t checked_integer(int32_t integer, unsigned *bad)
+{
+    unsigned good = (integer >= -32748) & (integer <= 32746);
+    *bad |= good ^ 1;
+    return integer * (int)good;
+}
 
 static inline __attribute__((always_inline)) void leaf(struct walk_state *st, rx *t, unsigned zero, unsigned j)
 {
@@ -108,15 +122,7 @@ static inline __attribute__((always_inline)) void leaf(struct walk_state *st, rx
         mu[i][0]=(uint32_t)raw; mu[i][1]=(uint32_t)(raw>>32);
         mu[i][2]=0u-(uint32_t)(d<0);
         if (!zero) rx_add(mu[i], mu[i], t[i]);
-        /* The leaf returns an offset in [-18, 19] from the floor (k in
-         * [-18, 18] from the nearest integer, the floor or the floor plus
-         * one), so a floor in [-32748, 32746] keeps the sampled coordinate in
-         * [-32766, 32765]. Otherwise the walk continues with the floor 0 and
-         * the attempt fails. */
-        int32_t integer = rx_floor(mu[i]);
-        unsigned good = (integer >= -32748) & (integer <= 32746);
-        st->bad_center |= good ^ 1;
-        safe_integer[i] = integer * (int)good;
+        safe_integer[i] = checked_integer(rx_floor(mu[i]), &st->bad_center);
         fractional[i] = rx_ufrac(mu[i]);
     }
     falcon_direct_pair(isigma, fractional, st->stream, offset, st->scratch);
@@ -151,109 +157,133 @@ correct_body(rx *out, const rx *a, const uint8_t *gamma, size_t h)
 static inline __attribute__((always_inline)) void
 split_into_body(unsigned logn, const rx *f, rx *f0, rx *f1)
 {
-	if (logn == 2) {
-		rx t_re, t_im, u_re, u_im;
-		rx_add(t_re, f[0], f[1]);
-		rx_sub(u_re, f[0], f[1]);
-		rx_add(t_im, f[2], f[3]);
-		rx_sub(u_im, f[2], f[3]);
-		rx_half(f0[0], t_re);
-		rx_half(f0[1], t_im);
-		uint64_t s = x_SIN[1];
-		rx t0, t1;
-		rx_mul_ufrac(t0, u_re, s);
-		rx_mul_ufrac(t1, u_im, s);
-		rx_add(u_re, t0, t1);
-		rx_sub(u_im, t1, t0);
-		rx_half(f1[0], u_re);
-		rx_half(f1[1], u_im);
-		return;
-	}
-	size_t hn = (size_t)1 << (logn - 1);
-	size_t qn = hn >> 1;
-
-	/* Emit packed children directly into disjoint destinations. */
-	for (size_t i = 0; i < qn; i += 2) {
-		size_t j = i << 1;
-		rx t_re, t_im, u_re, u_im;
-		rx t0, t1, t2, t3;
-		uint64_t s_re = x_SIN[hn - 1 - (i >> 1)];
-		uint64_t s_im = x_SIN[qn + (i >> 1)];
-
-		rx_add(t_re, f[j + 0], f[j + 1]);
-		rx_sub(u_re, f[j + 0], f[j + 1]);
-		rx_add(t_im, f[j + 0 + hn], f[j + 1 + hn]);
-		rx_sub(u_im, f[j + 0 + hn], f[j + 1 + hn]);
-
-		rx_half(f0[i], t_re);
-		rx_half(f0[i + qn], t_im);
-		rx_mul_ufrac(t0, u_re, s_re);
-		rx_mul_ufrac(t1, u_im, s_im);
-		rx_mul_ufrac(t2, u_re, s_im);
-		rx_mul_ufrac(t3, u_im, s_re);
-		rx_add(u_re, t0, t1);
-		rx_sub(u_im, t3, t2);
-		rx_half(f1[i], u_re);
-		rx_half(f1[i + qn], u_im);
-
-		rx_add(t_re, f[j + 2], f[j + 3]);
-		rx_sub(u_re, f[j + 2], f[j + 3]);
-		rx_add(t_im, f[j + 2 + hn], f[j + 3 + hn]);
-		rx_sub(u_im, f[j + 2 + hn], f[j + 3 + hn]);
-
-		rx_half(f0[i + 1], t_re);
-		rx_half(f0[i + 1 + qn], t_im);
-		rx_mul_ufrac(t0, u_re, s_im);
-		rx_mul_ufrac(t1, u_im, s_re);
-		rx_mul_ufrac(t2, u_re, s_re);
-		rx_mul_ufrac(t3, u_im, s_im);
-		rx_sub(u_re, t1, t0);
-		rx_add(u_im, t2, t3);
-		rx_neg(u_im, u_im);
-		rx_half(f1[i + 1], u_re);
-		rx_half(f1[i + 1 + qn], u_im);
-	}
-
-}
-
-static inline void restore(rx out,const rx left,const rx correction,unsigned add)
-{
-    if(add)rx_add(out,left,correction); else rx_sub(out,left,correction);
-}
-static inline __attribute__((always_inline)) void
-merge_corrected_body(unsigned level,rx *out,const rx *left,const rx *right,unsigned add)
-{
-    size_t hn=(size_t)1<<(level-1), qn=hn/2;
-    if(level==2) {
-        rx a,b,x,y;
-        restore(a,left[0],out[0],add); restore(b,left[1],out[1],add);
-        rx_sub(x,right[0],right[1]); rx_add(y,right[0],right[1]);
-        rx_mul_ufrac(x,x,UINT64_C(13043817825332782212));
-        rx_mul_ufrac(y,y,UINT64_C(13043817825332782212));
-        rx_add(out[0],a,x); rx_sub(out[1],a,x); rx_add(out[2],b,y); rx_sub(out[3],b,y);
+    if (logn == 2) {
+        rx t_re, t_im, u_re, u_im;
+        rx_add(t_re, f[0], f[1]);
+        rx_sub(u_re, f[0], f[1]);
+        rx_add(t_im, f[2], f[3]);
+        rx_sub(u_im, f[2], f[3]);
+        rx_half(f0[0], t_re);
+        rx_half(f0[1], t_im);
+        uint64_t s = x_SIN[1];
+        rx t0, t1;
+        rx_mul_ufrac(t0, u_re, s);
+        rx_mul_ufrac(t1, u_im, s);
+        rx_add(u_re, t0, t1);
+        rx_sub(u_im, t1, t0);
+        rx_half(f1[0], u_re);
+        rx_half(f1[1], u_im);
         return;
     }
-    for(size_t i=0;i<qn;i+=2) {
-        uint64_t c=x_SIN[hn-1-i/2], d=x_SIN[qn+i/2];
-        rx b,p,q,x;
-        restore(b,left[i+qn],out[i+qn],add);
-        rx_mul_ufrac(p,right[i],d); rx_mul_ufrac(q,right[i+qn],c);
-        rx_add(x,p,q); rx_add(out[hn+2*i],b,x); rx_sub(out[hn+2*i+1],b,x);
-        restore(b,left[i+1+qn],out[i+1+qn],add);
-        rx_mul_ufrac(p,right[i+1],c); rx_mul_ufrac(q,right[i+1+qn],d);
-        rx_sub(x,p,q); rx_add(out[hn+2*i+2],b,x); rx_sub(out[hn+2*i+3],b,x);
-    }
-    for(size_t k=qn;k;k-=2) {
-        size_t i=k-2;
-        uint64_t c=x_SIN[hn-1-i/2], d=x_SIN[qn+i/2];
-        rx a,b,p,q,x;
-        restore(a,left[i],out[i],add); restore(b,left[i+1],out[i+1],add);
-        rx_mul_ufrac(p,right[i],c); rx_mul_ufrac(q,right[i+qn],d);
-        rx_sub(x,p,q); rx_add(out[2*i],a,x); rx_sub(out[2*i+1],a,x);
-        rx_mul_ufrac(p,right[i+1],d); rx_mul_ufrac(q,right[i+1+qn],c);
-        rx_add(x,p,q); rx_sub(out[2*i+2],b,x); rx_add(out[2*i+3],b,x);
+    size_t hn = (size_t)1 << (logn - 1);
+    size_t qn = hn >> 1;
+
+    /* Emit packed children directly into disjoint destinations. */
+    for (size_t i = 0; i < qn; i += 2) {
+        size_t j = i << 1;
+        rx t_re, t_im, u_re, u_im;
+        rx t0, t1, t2, t3;
+        uint64_t s_re = x_SIN[hn - 1 - (i >> 1)];
+        uint64_t s_im = x_SIN[qn + (i >> 1)];
+
+        rx_add(t_re, f[j + 0], f[j + 1]);
+        rx_sub(u_re, f[j + 0], f[j + 1]);
+        rx_add(t_im, f[j + 0 + hn], f[j + 1 + hn]);
+        rx_sub(u_im, f[j + 0 + hn], f[j + 1 + hn]);
+
+        rx_half(f0[i], t_re);
+        rx_half(f0[i + qn], t_im);
+        rx_mul_ufrac(t0, u_re, s_re);
+        rx_mul_ufrac(t1, u_im, s_im);
+        rx_mul_ufrac(t2, u_re, s_im);
+        rx_mul_ufrac(t3, u_im, s_re);
+        rx_add(u_re, t0, t1);
+        rx_sub(u_im, t3, t2);
+        rx_half(f1[i], u_re);
+        rx_half(f1[i + qn], u_im);
+
+        rx_add(t_re, f[j + 2], f[j + 3]);
+        rx_sub(u_re, f[j + 2], f[j + 3]);
+        rx_add(t_im, f[j + 2 + hn], f[j + 3 + hn]);
+        rx_sub(u_im, f[j + 2 + hn], f[j + 3 + hn]);
+
+        rx_half(f0[i + 1], t_re);
+        rx_half(f0[i + 1 + qn], t_im);
+        rx_mul_ufrac(t0, u_re, s_im);
+        rx_mul_ufrac(t1, u_im, s_re);
+        rx_mul_ufrac(t2, u_re, s_re);
+        rx_mul_ufrac(t3, u_im, s_im);
+        rx_sub(u_re, t1, t0);
+        rx_add(u_im, t2, t3);
+        rx_neg(u_im, u_im);
+        rx_half(f1[i + 1], u_re);
+        rx_half(f1[i + 1 + qn], u_im);
     }
 }
+
+static inline void restore(rx out, const rx left, const rx correction, unsigned add)
+{
+    if (add)
+        rx_add(out, left, correction);
+    else
+        rx_sub(out, left, correction);
+}
+
+static inline __attribute__((always_inline)) void
+merge_corrected_body(unsigned level, rx *out, const rx *left, const rx *right, unsigned add)
+{
+    size_t hn = (size_t)1 << (level - 1), qn = hn / 2;
+    if (level == 2) {
+        rx a, b, x, y;
+        restore(a, left[0], out[0], add);
+        restore(b, left[1], out[1], add);
+        rx_sub(x, right[0], right[1]);
+        rx_add(y, right[0], right[1]);
+        rx_mul_ufrac(x, x, UINT64_C(13043817825332782212));
+        rx_mul_ufrac(y, y, UINT64_C(13043817825332782212));
+        rx_add(out[0], a, x);
+        rx_sub(out[1], a, x);
+        rx_add(out[2], b, y);
+        rx_sub(out[3], b, y);
+        return;
+    }
+    for (size_t i = 0; i < qn; i += 2) {
+        uint64_t c = x_SIN[hn - 1 - i / 2], d = x_SIN[qn + i / 2];
+        rx b, p, q, x;
+        restore(b, left[i + qn], out[i + qn], add);
+        rx_mul_ufrac(p, right[i], d);
+        rx_mul_ufrac(q, right[i + qn], c);
+        rx_add(x, p, q);
+        rx_add(out[hn + 2 * i], b, x);
+        rx_sub(out[hn + 2 * i + 1], b, x);
+
+        restore(b, left[i + 1 + qn], out[i + 1 + qn], add);
+        rx_mul_ufrac(p, right[i + 1], c);
+        rx_mul_ufrac(q, right[i + 1 + qn], d);
+        rx_sub(x, p, q);
+        rx_add(out[hn + 2 * i + 2], b, x);
+        rx_sub(out[hn + 2 * i + 3], b, x);
+    }
+    for (size_t k = qn; k; k -= 2) {
+        size_t i = k - 2;
+        uint64_t c = x_SIN[hn - 1 - i / 2], d = x_SIN[qn + i / 2];
+        rx a, b, p, q, x;
+        restore(a, left[i], out[i], add);
+        restore(b, left[i + 1], out[i + 1], add);
+        rx_mul_ufrac(p, right[i], c);
+        rx_mul_ufrac(q, right[i + qn], d);
+        rx_sub(x, p, q);
+        rx_add(out[2 * i], a, x);
+        rx_sub(out[2 * i + 1], a, x);
+
+        rx_mul_ufrac(p, right[i + 1], d);
+        rx_mul_ufrac(q, right[i + 1 + qn], c);
+        rx_add(x, p, q);
+        rx_sub(out[2 * i + 2], b, x);
+        rx_add(out[2 * i + 3], b, x);
+    }
+}
+
 /* Above level 2 these run as calls. At level 2 the bodies are inlined with
  * constant sizes into walk_bottom. */
 static __attribute__((noinline)) void correct(rx *out, const rx *a, const uint8_t *gamma, size_t h)
@@ -265,15 +295,15 @@ static __attribute__((noinline)) void split_into(unsigned logn, const rx *f, rx 
     split_into_body(logn, f, f0, f1);
 }
 /* A copy for each public branch direction, so the direction test leaves the loop. */
-static __attribute__((noinline)) void merge_add(unsigned level,rx *out,const rx *left,const rx *right)
+static __attribute__((noinline)) void merge_add(unsigned level, rx *out, const rx *left, const rx *right)
 {
     merge_corrected_body(level, out, left, right, 1);
 }
-static __attribute__((noinline)) void merge_sub(unsigned level,rx *out,const rx *left,const rx *right)
+static __attribute__((noinline)) void merge_sub(unsigned level, rx *out, const rx *left, const rx *right)
 {
     merge_corrected_body(level, out, left, right, 0);
 }
-static inline void merge_corrected(unsigned level,rx *out,const rx *left,const rx *right,unsigned add)
+static inline void merge_corrected(unsigned level, rx *out, const rx *left, const rx *right, unsigned add)
 {
     if (add) merge_add(level, out, left, right);
     else merge_sub(level, out, left, right);
@@ -500,11 +530,7 @@ static size_t sign_from(const falcon_signing_key *k, const void *ctx, size_t ctx
     shake_context stream;
     if (!fndsa_compute_mu(mu, k->hashes, ctx, ctx_len, FNDSA_HASH_ID_RAW, msg, msg_len))
         return 0;
-    memcpy(seed, k->hashes + 64, 40);
-    if (!make_seedbuf(seed, NULL, mu, entropy, 40, "FNDSAZAC")) {
-        erase(seed, sizeof seed);
-        return 0;
-    }
+    derive_seed(&stream, seed, k, mu, entropy);
     size_t work_size = n * (2 * sizeof(rx) + 5 * sizeof(uint16_t));
     rx *tree = (rx *)(((uintptr_t)tmp + 31) & ~(uintptr_t)31);
     struct sign_work w;
@@ -524,7 +550,7 @@ static size_t sign_from(const falcon_signing_key *k, const void *ctx, size_t ctx
         break;
     }
     if (!written) memset(sig, 0, outlen);
-    erase(tree, work_size); erase(&stream, sizeof stream); erase(seed, sizeof seed);
+    q64_erase(tree, work_size); q64_erase(&stream, sizeof stream); q64_erase(seed, sizeof seed);
     return written;
 }
 

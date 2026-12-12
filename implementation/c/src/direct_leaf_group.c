@@ -242,7 +242,7 @@ void pooled_draw(uint64_t isigma,const uint64_t mu[2],int32_t out[2],void *scrat
     uint64_t scale=mulhi64(isigma,UINT64_C(7359186146747302452));
 #if defined(__GNUC__) && !defined(__clang__) && defined(__x86_64__)
     _Pragma("GCC unroll 2")
-#else
+#elif defined(__clang__)
     _Pragma("clang loop unroll(full)")
 #endif
     for(unsigned j=0;j<2;j++) {

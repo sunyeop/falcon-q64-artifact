@@ -1,6 +1,7 @@
 #include <string.h>
 #include <stddef.h>
 
+#include "candidate.h"
 #include "tables.h"
 #include "wide.h"
 #include "fast_pair.h"

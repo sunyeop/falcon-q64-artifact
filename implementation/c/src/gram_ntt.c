@@ -36,6 +36,16 @@ static inline twiddle inverse_scale(size_t n)
 #if FNDSA_AVX2 && (defined(__GNUC__) || defined(__clang__)) && (defined(__x86_64__) || defined(__i386__))
 #define GRAM_AVX2 1
 #include "gram_ntt_avx2.h"
+
+/* Baseline builds may include separately targeted AVX2 routines. */
+static inline int use_gram_avx2(void)
+{
+#if defined(__AVX2__)
+    return 1;
+#else
+    return __builtin_cpu_supports("avx2") != 0;
+#endif
+}
 #else
 #define GRAM_AVX2 0
 #endif
@@ -80,7 +90,7 @@ static void inverse_scalar(uint32_t *a, size_t n, uint32_t p, const twiddle *tab
 static void forward(uint32_t *a, size_t n, uint32_t p, const twiddle *table)
 {
 #if GRAM_AVX2
-    if (__builtin_cpu_supports("avx2")) {
+    if (use_gram_avx2()) {
         forward_avx2(a, n, p, table);
         return;
     }
@@ -91,7 +101,7 @@ static void forward(uint32_t *a, size_t n, uint32_t p, const twiddle *table)
 static void inverse(uint32_t *a, size_t n, uint32_t p, const twiddle *table)
 {
 #if GRAM_AVX2
-    if (__builtin_cpu_supports("avx2")) {
+    if (use_gram_avx2()) {
         inverse_avx2(a, n, p, table);
         return;
     }

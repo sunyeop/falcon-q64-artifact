@@ -40,13 +40,10 @@ endif
 EXPANSION := workspace spectrum selected-tree
 SIGNING := sign_direct_group direct_leaf_group prepare
 # Unmodified units of c-fn-dsa at revision 10e9c031: hashing, modular arithmetic, verification.
-VENDOR := codec mq sha3 sign_mq2 sign_rx sign_xpoly util vrfy sysrng
-# make_seedbuf, extracted from sign.c of the same revision.
-GLUE := make_seedbuf
+VENDOR := codec mq sha3 sign_mq2 sign_rx sign_xpoly util vrfy
 
 OBJS := $(addprefix $(BUILD)/,$(addsuffix .o,$(EXPANSION) $(SIGNING))) \
-        $(addprefix $(BUILD)/vendor_,$(addsuffix .o,$(VENDOR))) \
-        $(addprefix $(BUILD)/glue_,$(addsuffix .o,$(GLUE)))
+        $(addprefix $(BUILD)/vendor_,$(addsuffix .o,$(VENDOR)))
 
 all: $(BUILD)/libfalcon_q64.a $(BUILD)/libfalcon_q64.so
 $(BUILD):
@@ -54,8 +51,6 @@ $(BUILD):
 $(BUILD)/%.o: src/%.c Makefile | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 $(BUILD)/vendor_%.o: vendor/c-fn-dsa/%.c Makefile | $(BUILD)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
-$(BUILD)/glue_%.o: glue/%.c Makefile | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 $(BUILD)/libfalcon_q64.a: $(OBJS)
 	$(RM) $@.tmp
@@ -66,24 +61,28 @@ $(BUILD)/libfalcon_q64.so: $(OBJS)
 $(BUILD)/selftest: test/selftest.c $(BUILD)/libfalcon_q64.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Iinclude $< $(BUILD)/libfalcon_q64.a -lm -o $@
 # attempt.c includes the signer source; erase.c wraps malloc, free and the spectrum.
-$(BUILD)/attempt: test/attempt.c $(BUILD)/libfalcon_q64.a
+$(BUILD)/attempt: test/attempt.c src/sign_direct_group.c src/sign_direct.c $(BUILD)/libfalcon_q64.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Iinclude $< $(BUILD)/libfalcon_q64.a -lm -o $@
 $(BUILD)/erase: test/erase.c $(BUILD)/libfalcon_q64.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) -Iinclude $< -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=q64_hybrid_spectrum $(BUILD)/libfalcon_q64.a -lm -o $@
+# Test the private leaf arithmetic without adding a library entry point.
+$(BUILD)/tree: test/tree.c src/selected-tree.c Makefile | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP $< -o $@
 # table_dump.c includes gram_ntt.c; validation/compare_tables.py runs it.
 $(BUILD)/table_dump: test/table_dump.c $(BUILD)/libfalcon_q64.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(BUILD)/libfalcon_q64.a -lm -o $@
 # selfadj_dump.c includes spectrum.c; validation/selfadj_oracle.py runs it.
 $(BUILD)/selfadj_dump: test/selfadj_dump.c $(BUILD)/libfalcon_q64.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(BUILD)/libfalcon_q64.a -lm -o $@
-test: $(BUILD)/selftest $(BUILD)/attempt $(BUILD)/erase
+test: $(BUILD)/selftest $(BUILD)/attempt $(BUILD)/erase $(BUILD)/tree
 	$(BUILD)/selftest $(KEYS) > $(BUILD)/digests.txt
 	diff test/expected-direct.txt $(BUILD)/digests.txt
 	$(BUILD)/attempt $(KEYS)
 	$(BUILD)/erase $(KEYS)
+	$(BUILD)/tree
 	@echo "self-test passed: SIMD=$(SIMD)"
 clean:
 	rm -rf build
--include $(OBJS:.o=.d)
+-include $(OBJS:.o=.d) $(BUILD)/tree.d
 
 .PHONY: all test clean

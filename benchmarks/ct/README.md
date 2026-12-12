@@ -15,13 +15,13 @@ bash benchmarks/ct/ct.sh OUTDIR [--rounds 8]     # OUTDIR outside the repository
 
 **Classification.** Each report is reduced to its kind, innermost source line, function and caller. Memcheck runs with `--leak-check=full`. Only uninitialised-condition reports can pass, plus uninitialised values in the encoder (`encoding`); any other kind (invalid read or write, invalid free, overlap, invalid jump, system-call parameter, leaks) is a memory-safety failure wherever it occurs, including an allowed call site. A passing report must belong to one of these classes:
 
-| Trace | Class | Where | Why it is allowed |
+| Trace | Class | Where | Interpretation |
 |---|---|---|---|
-| sign | `accept_retry` | `sign_from`, the acceptance tests of the attempt loop | a rejected attempt is discarded and the next one uses a fresh salt and pseudorandom stream; the accepted attempt is public through its salt |
+| sign | `accept_retry` | `sign_from`, the acceptance tests of the attempt loop | the signing experiment gives the adversary the number of retries |
 | sign | `center_range` | `sign_attempt` and the return of `sample_pair` | the center range exception makes signing fail, which is public |
 | sign | `encoder_result` | `sign_from`, the result of `comp_encode` | the encoding of the accepted candidate is published |
 | sign | `encoding` | `fndsa_comp_encode` (c-fn-dsa) | encodes s1, which the signature publishes |
-| sign | `hash_to_point` | `fndsa_hash_to_point` (c-fn-dsa) | hashes the salt, which the signature publishes |
+| sign | `hash_to_point` | `fndsa_hash_to_point` (c-fn-dsa) | only the accepted salt appears in the signature. The trace also covers rejected attempts, whose salts remain internal |
 | expand | `expansion_admission` | `falcon_prepare_q64`: the key checks, the spectrum and tree results | the expansion of an invalid key fails, which is public |
 | expand | `tree_admission` | `q64_tree`: the range check of the Gram diagonal | a failure rejects the key |
 | expand | `open_admission` | `falcon_signing_key_new`: the validity result | an invalid expanded key is refused, which is public |

@@ -1,11 +1,11 @@
 """Phase times of signing (H versus O) and key expansion (P versus O).
 
 Implementations: H is Pornin+SamplerZAC (benchmarks/table1/pornin_samplerzac.py),
-P is Pornin's expansion, O is ours, all built with the Table 1 profile flags
+P is Pornin's expansion, O is ours, all built with the main benchmark flags
 from the same pinned sources. Each implementation has three builds:
   instrumented  markers of phase_patch.py, compiled with -DFALCON_PHASES (I);
   twin          the same patched sources with empty markers (T);
-  plain         the unpatched sources (U; for H the Table 1 H build).
+  plain         the unpatched sources (U; for H the standard hybrid build).
 The six builds of a measurement run in the same passes, rotated by key
 position and pass. Signing: passes x keys x (4 warmups + 32 calls) per
 process; expansion: passes x keys x (6 warmups + 128 calls) per process.
@@ -24,7 +24,7 @@ time of the instrumented, twin and plain builds, I - A, I - U,
 implementations, the difference of each row mean (H - O or P - O) with a
 95% interval from resampling whole passes (2,000 resamples, fixed seed).
 Medians of the same quantities are reported as auxiliary values. The
-headline signing gains are the uninstrumented medians of Table 1.
+headline signing gains are the uninstrumented medians of the main benchmark.
 """
 import argparse
 import csv

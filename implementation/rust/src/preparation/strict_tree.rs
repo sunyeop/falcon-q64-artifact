@@ -178,3 +178,58 @@ pub(super) fn build(diag: &[i128], leaves: &mut [u8], nodes: &mut [u8], work: &m
     descend(&cfg, diag, 0, 0, work, leaves, nodes);
     0
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn diagonal_limits_are_exclusive() {
+        let lo = DIAGONAL_MIN as i128;
+        let hi = DIAGONAL_MAX as i128;
+        for logn in [9, 10] {
+            let n = 1usize << logn;
+            let mut leaves = alloc::vec![0; 8 * n];
+            let mut nodes = alloc::vec![0; 8 * (logn - 1) * (n / 4)];
+            let mut work = alloc::vec![0; n];
+            for (word, status) in [(lo, 1), (lo + 1, 0), (hi - 1, 0), (hi, 1)] {
+                let diag = alloc::vec![word; n / 2];
+                assert_eq!(build(&diag, &mut leaves, &mut nodes, &mut work), status);
+            }
+        }
+    }
+
+    #[test]
+    fn leaf_diagonal_clips_before_rounding_with_ties_up() {
+        let (low, high) = (8192 * ONE, 18432 * ONE);
+        let step = 1u128 << 15;
+        let half = step / 2;
+        for degree in [Degree::N512, Degree::N1024] {
+            // Keep the full word range so final clipping cannot hide a difference.
+            let cfg = TreeConfig { quarter: 1, scale: degree.isigma_scale(), lo: 0, hi: u64::MAX };
+            let pair = |x| {
+                let mut leaves = [0; 32];
+                rounded_leaf_isigmas(&cfg, x, 0, &mut leaves);
+                leaves
+            };
+            assert_eq!(pair(low - step), pair(low));
+            assert_eq!(pair(high + step), pair(high));
+            assert_ne!(pair(low + step), pair(low));
+            assert_ne!(pair(high - step), pair(high));
+            assert_eq!(pair(low + half - 1), pair(low));
+            assert_eq!(pair(low + half), pair(low + step));
+            assert_eq!(pair(high - half - 1), pair(high - step));
+            assert_eq!(pair(high - half), pair(high));
+        }
+    }
+
+    #[test]
+    fn isigma_words_clip_to_inclusive_endpoints() {
+        for degree in [Degree::N512, Degree::N1024] {
+            let (lo, hi) = degree.isigma_bounds();
+            for x in [lo - 1, lo, lo + 1, hi - 1, hi, hi + 1] {
+                assert_eq!(clipped(x.into(), lo.into(), hi.into()), u128::from(x.clamp(lo, hi)));
+            }
+        }
+    }
+}

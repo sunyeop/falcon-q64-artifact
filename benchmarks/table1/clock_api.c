@@ -1,7 +1,6 @@
 /* Thread-CPU timers for a key expansion, called through ctypes.
  * measure_ours_sk times key expansion from the secret key plus opening
- * the signing context (the scope of Table 1); measure_rival times a
- * published expansion function. */
+ * the signing context. measure_rival times a published expansion function. */
 #define _POSIX_C_SOURCE 200809L
 #include <stdint.h>
 #include <stddef.h>

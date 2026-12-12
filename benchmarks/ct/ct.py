@@ -2,7 +2,7 @@
 an expanded key, with every report classified by call site.
 
 Builds: GCC and Clang 18, each in the portable (SIMD=0) and AVX2 (SIMD=auto)
-profile, with the Table 1 library flags plus -g; and test-only copies with
+profile, with the signing benchmark flags plus -g; and test-only copies with
 lowered squared-norm bounds (GCC portable, Clang AVX2), in which about half of
 the candidates are rejected. A missing compiler or Valgrind is an error.
 

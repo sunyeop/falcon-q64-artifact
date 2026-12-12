@@ -6,6 +6,7 @@
  * malloc. The arithmetic, the checks and the serialized key do not depend on
  * where the memory comes from.
  */
+#include "erase.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -39,21 +40,11 @@ static void q64_release_secret(void *block, size_t size)
 {
     if (q64_arena || !block)
         return;
-#if defined(__GNUC__) || defined(__clang__)
-    memset(block, 0, size);
-    __asm__ __volatile__("" : : "r"(block) : "memory");
-#else
-    volatile uint8_t *p = block;
-    while (size-- > 0) *p++ = 0;
-#endif
+    q64_erase(block, size);
     free(block);
 }
 
-#define malloc(size) q64_take(size)
-#define free_secret(block, size) q64_release_secret(block, size)
 #include "candidate_hybrid.c"
-#undef malloc
-#undef free_secret
 
 enum { Q64_NTT_BUFFERS = 4 };
 

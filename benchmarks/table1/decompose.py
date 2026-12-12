@@ -1,5 +1,5 @@
 """Split the signing-time difference between Pornin (P) and our signer (O) at
-Pornin+SamplerZAC (H), from the raw timings of a Table 1 run.
+Pornin+SamplerZAC (H), from the raw timings of the main signing benchmark.
 
 Usage: python3 -B benchmarks/table1/decompose.py RESULTS_DIR [--json OUT]
 

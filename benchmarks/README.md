@@ -1,6 +1,6 @@
 # Benchmarks
 
-* [Signing and key expansion](table1/README.md) compares three fixed-point C implementations and measures the effect of replacing SamplerZ in Pornin’s signer. The directory name `table1` and references to Table 1 in the scripts predate the current table numbering.
+* [Signing and key expansion](table1/README.md) compares three fixed-point C implementations and measures the effect of replacing SamplerZ in Pornin’s signer. The `table1` directory contains the scripts for Tables 2 and 4 of the preliminary paper.
 * [phases/](phases/README.md): phase times of signing (Pornin+SamplerZAC versus ours) and key expansion (Pornin versus ours), with probe-off twins and the pre-registered reporting rule.
 * [samplerz_fullbyte/](samplerz_fullbyte/README.md): the cost of a full-width, branch-free acceptance test in the SamplerZ of the two published signers.
 * [ct/](ct/README.md): Memcheck traces of signing, key expansion and key opening in the C library, with every report classified by call site.

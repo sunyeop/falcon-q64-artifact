@@ -15,9 +15,8 @@ consecutive SHAKE256 bytes per 128 integers and accept the same expanded keys.
 |---|---|
 | `c/src` | key expansion, signing and the SamplerZAC leaf |
 | `c/vendor/c-fn-dsa` | hashing, arithmetic modulo q, encoding and verification: the unmodified files of Thomas Pornin's c-fn-dsa-fx32.64 at revision `10e9c031` (public domain, see `LICENSE` there) |
-| `c/glue` | `make_seedbuf.c`: the function `make_seedbuf`, extracted unchanged from `sign.c` of the same revision |
 | `c/include/falcon_q64.h` | the public C interface |
-| `c/test` | self-test, its expected digests, unit tests of the attempt index and of the expansion's heap clearing, and dump programs for the validation scripts |
+| `c/test` | self-test, its expected digests, tests of rounding, clipping, center limits, the attempt index and heap clearing, and dump programs for the validation scripts |
 | `rust` | the Rust crate `falcon-scalar` (`no_std`, no `unsafe`) |
 | `keys` | sixteen test keys, eight per degree: `key_*.bin` and `public_*.bin` |
 
@@ -69,7 +68,8 @@ entry points, signs four messages with each expanded key, checks every
 signature with the c-fn-dsa verifier, and compares digests of the expanded
 keys and signatures with `test/expected-direct.txt`. The portable and AVX2
 builds give the same digests. `test/attempt.c` checks the last attempt
-indices, and `test/erase.c` checks that the heap blocks of `falcon_prepare_q64`
+indices and center limits. `test/tree.c` checks the diagonal interval, leaf
+rounding and clipping. `test/erase.c` checks that the heap blocks of `falcon_prepare_q64`
 are cleared before they are freed, also after a failure.
 
 The AVX2 build decodes the sampler descriptors with a C-only AVX2 routine.
@@ -80,12 +80,14 @@ crate also uses, while the expansion keeps its AVX2 transforms.
 
 ```sh
 cd rust
-cargo test --release
+cargo test --release --locked
 ```
 
-`tests/preparation.rs` checks the expanded-key digests. The
-[cross-language checks](../validation/README.md) compare the expanded keys
-and signatures with the C builds.
+The crate pins Rust 1.100.0 for ordinary builds with rustup.
+`tests/preparation.rs` checks the expanded-key digests and `tests/signing.rs`
+checks the signature digests for the same 16 keys and four messages per key as the
+C self-test. The [cross-language checks](../validation/README.md) compare
+the outputs byte for byte and verify the signatures.
 
 ## Sampling and accuracy
 
@@ -139,12 +141,19 @@ call must not overlap each other (output, `tmp`, the secret key or the
 borrowed expanded key, message, context, entropy), and the caller must not
 read or modify them until the call returns: before that, the output holds
 intermediate values such as the salts of rejected attempts. Overlap is not
-detected. The signer clears the part of
-`tmp` it used, its seed and its SHAKE state before returning;
-`falcon_prepare_q64` clears its heap temporaries before freeing them;
-`falcon_prepare_q64_tmp` leaves secret data in the caller's buffer, which the
-caller clears. The Rust crate has the same shape: `SigningKey::sign_into`
-takes the output and a reusable `SignWorkspace`, and `sign` allocates both;
+detected.
+
+The C signer requires 40 bytes of caller-provided entropy. It reuses one
+SHAKE context for the hedged seed and successive attempts. At the end of
+the call it clears that context, the hedged seed and the used part of `tmp`.
+`falcon_prepare_q64` clears its heap temporaries before freeing them.
+With `falcon_prepare_q64_tmp`, the caller clears the expansion buffer.
+
+In Rust, `SigningKey::sign_into` takes the output and a reusable
+`SignWorkspace`, and `sign` allocates both. Rust resets the workspace,
+hedged seed and attempt reader by ordinary assignment. This does not
+guarantee erasure of all temporary copies.
+
 `preparation::prepare_key_q64_into` takes the output and a reusable
 `ExpandWorkspace` (left with secret data, like the buffer of
 `falcon_prepare_q64_tmp`; `ExpandWorkspace::clear` sets it to zero by plain

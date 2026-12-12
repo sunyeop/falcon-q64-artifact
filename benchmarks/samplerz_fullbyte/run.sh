@@ -1,6 +1,6 @@
 #!/bin/bash
 # Usage: run.sh WORKDIR   (WORKDIR lies outside this repository and contains the clones
-# up-braga and up-pornin, as for Table 1). Writes WORKDIR/cmp_test.txt and
+# up-braga and up-pornin, as for the main benchmark). Writes WORKDIR/cmp_test.txt and
 # WORKDIR/fullbyte-{scalar,avx2}.
 set -euo pipefail
 W=$(cd "$1" && pwd)
