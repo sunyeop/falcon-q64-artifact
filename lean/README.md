@@ -1,6 +1,6 @@
 # Rust translation and Lean proofs
 
-The [paper-to-Lean index](PAPER_AND_LEAN.md) links each numbered theorem in the full version to its proof and distinguishes the call-level Rust result from the forgery bound for Rust attempts.
+The [proof index](PAPER_AND_LEAN.md) lists the Lean declarations for the signing-query theorem and the results of the preliminary paper.
 
 The [SamplerZAC artifact](https://github.com/sunyeop/falcon-q64-artifact) includes the [preliminary paper](https://github.com/sunyeop/falcon-q64-artifact/blob/main/paper/falcon_preliminary.pdf) and these proofs in `lean/`. To verify the Lean sources, run `sha256sum -c SOURCES.sha256` in the proof directory.
 
@@ -12,7 +12,24 @@ The translation covers the [Rust crate](https://github.com/sunyeop/falcon-q64-ar
 * **Falcon+ retry rule** (`signing/mod.rs`: `sign_in_domain`, `attempt_label`, `pseudorandom_stream`, `sample_attempt`). A call computes `mu = SHAKE256(hashed_public ‖ [0, |ctx|] ‖ ctx ‖ msg)` and `hedged = SHAKE256(domain ‖ hashed_fg ‖ mu ‖ seed)` (the 8-byte `domain` is `"FNDSAZAC"` in `sign` and `sign_into`) with `hashed_fg = SHAKE256(f ‖ g)[0:40]` from the expanded key. Attempt `j = 0, 1, …` reads its own pseudorandom stream `SHAKE256(hedged ‖ LEB128(j))`: the first 40 bytes are the salt, the target is `hash_to_point(SHAKE256(salt ‖ mu))`, both centers are recomputed from it, and the sampler reads the following bytes. A rejected candidate starts attempt `j + 1`; an accepted one returns `salt ‖ encode(s1)`; an integer-part failure returns `None`. The attempt index is a `u64` with a checked increment. Lean model: `Spec/DirectModel.lean` (`saltLen = 40`, `attemptLabel`, `attemptStream`, `attemptTarget`, `codeReq`, `StreamModel`, `directAttemptTranscript`, `saltAtt`).
 * **Leaf sampler SamplerZAC** (`direct_group.rs`; spec `Spec/DirectGroup.lean`). A block of 376 bytes serves 128 draws: 64 five-byte groups give 128 prefixes of 20 bits, followed by seven 64-bit reserve words. `decode_block` pre-decodes the prefixes into interval descriptors (`descriptor`: the cell of a prefix is its high 14 bits; one interval partition per degree, `STARTS_512` / `STARTS_1024`, 36 intervals, `starts[j] = j` for `j ≤ 22`). A draw compares the uniform 84-bit integer `U = 2^64·row + reserve word` with the endpoint `2^64 hi + lo` of its interval: `endpoint` evaluates `scale·2^{-v²x²/(2 ln 2)}` with a degree-5 Q64 polynomial for `2^{-t/32}` and five squarings. A boundary prefix spends a reserve word; once the reserve is exhausted the sentinel `2^64 − 1` with a strict `<` returns `m`, the nearest integer to the center.
 
-## Main theorem
+## Signing queries
+
+A signing query can take several candidate attempts. Each completed call returns a signature or failure and its retry count. The adversary chooses the next request from those replies. The ideal and fixed-point experiments have the same interface.
+
+The query theorem assumes independent uniform attempt streams, termination of the target decoder for each possible request and salt, and a [one-query bound](FalconQ64/Math/QueryHash.lean) for each key and message representative. The test receives the first $4n$ bytes of SHAKE256 on the concatenation of a fresh 40-byte salt and the message representative. It returns one if the decoder runs out of input or the fixed-point attempt produces no signature. Its probability of returning one must differ by at most $2^{-16}$ between the salted hash and uniform bytes. The signer still uses the full hash stream.
+
+| For at most $2^{64}$ signing queries | Falcon-512 | Falcon-1024 |
+|---|---:|---:|
+| Ideal retry probability averaged over uniform targets | < 0.000454 | < 0.002173 |
+| Ideal forgery exponent $\lambda$ in bits | $0 \le \lambda \le 128$ | $0 \le \lambda \le 256$ |
+| Certified specification loss in bits | < 0.170810 | < 0.447852 |
+| Loss bound for translated Rust attempts in bits | 0.171 | 0.448 |
+
+[SigningQueries](FalconQ64/Math/SigningQueries.lean) bounds retries conditionally on each history and compares the experiments over $\lceil401\cdot2^{64}/400\rceil$ attempts. The ideal premise bounds the probability of a forgery within these limits by $2^{-\lambda}$. A caller that stops early can ignore subsequent replies. On the implementation side the proof counts a run as a forgery if the calls exceed the attempt budget or their total number of retries reaches $2^{64}-1$. The latter event covers exhaustion of any single call’s counter.
+
+The [Rust theorem](FalconQ64/Refine/RustQueries.lean) assumes that the reader delivers the sampled streams and that the buffers and message representatives satisfy their specifications. It also accounts for irregular traversals, whose probability over this window is at most $2^{-1718}$. Its conclusion is the bound $2^{-(\lambda-\Delta)}$ with the loss $\Delta$ in the last row.
+
+## Key expansion and fixed-attempt results
 
 `FalconQ64.Refine.Theorem5Direct.theorem5_direct_rust_holds : FalconQ64.Spec.DirectSigner.theorem5_direct_rust` (`FalconQ64/Refine/Theorem5Direct.lean`; the statement is in `FalconQ64/Spec/DirectSigner.lean`). For a SHAKE model `X` with `XofStreams X`, `ClearOk` and `ShakeRefines (prepXof X)`, and every key-domain input (`KeyDomain.Encoded`, `Matching`, `KeyCond`, stored public-key hash equal to the modelled SHAKE of the encoded public key):
 
@@ -25,9 +42,9 @@ The translation covers the [Rust crate](https://github.com/sunyeop/falcon-q64-ar
 
 The exceptional coordinates of clause 1 are covered by the integer-reconstruction exception: a history outside `Math.GateEvents.bad` satisfies the regularity condition (`Spec.DirectSigner.noReconException_of_not_bad`), and `Math.IntegerReference.distP_bad_le` bounds the probability of `bad` under the ideal path distribution by `ε = 2^-871 / 2^-870` per attempt; the same `ε` enters the loss of clause 4.
 
-Corollary in the same file: `direct_forgery_bound` (`Math.DirectTransfer.direct_forgery_transfer_numbers` with the block bound and the loss numbers discharged): for any key distribution of returned keys (`Math.ForgeryBound.ReturnedKey`; `prepare_returnedKey` packages the record of `prepare_key_q64` this way), any request rule `req : Ω → List CandidateOutcome → Option AttemptCtx` (the context of an attempt is its target as a function of the salt) and `N < 2^64` attempts, if the integer-reconstruction experiment with the same fresh-salt rule (`saltAtt (Math.IntegerReference.attInt …)`) has forgery probability at most `2^-λ` for any real `λ ≤ Math.ForgeryBound.lamTable n` (`128` / `256` for Falcon-512 / Falcon-1024), the direct signer's experiment (`saltAtt (attQd …)`) has forgery probability at most `2^-(λ - 0.171)` / `2^-(λ - 0.448)`. The adversary sees every attempt outcome (signatures, failures and attempt counts). The specialization `direct_forgery_bound_table` sets `λ = lamTable n`.
+Corollary in the same file: `direct_forgery_bound` (`Math.DirectTransfer.direct_forgery_transfer_numbers` with the block bound and the loss numbers discharged): for any key distribution of returned keys (`Math.ForgeryBound.ReturnedKey`; `prepare_returnedKey` packages the record of `prepare_key_q64` this way), any request rule `req : Ω → List CandidateOutcome → Option AttemptCtx` (the context of an attempt is its target as a function of the salt) and `N < 2^64` attempts, if the integer-reconstruction experiment with the same fresh-salt rule (`saltAtt (Math.IntegerReference.attInt …)`) has forgery probability at most `2^-λ` for any real `λ ≤ Math.ForgeryBound.lamTable n` (`128` / `256` for Falcon-512 / Falcon-1024), the direct signer's experiment (`saltAtt (attQd …)`) has forgery probability at most `2^-(λ - 0.171)` / `2^-(λ - 0.448)`. The comparison allows events on the entire attempt transcript. The specialization `direct_forgery_bound_table` sets `λ = lamTable n`.
 
-### Rare irregular attempts
+### Irregular attempts in the fixed-attempt experiment
 
 `Math.DirectRegular.irregularStreams_le` bounds the probability of any sampled coordinate with
 `|z_i| ≥ 18433` in the first `N ≤ 2^64` direct attempts by `2^-1719` for both degrees, on independent
@@ -58,9 +75,7 @@ a reader that delivers each sampled stream, well-formed attempt buffers and mess
 representatives, and termination of each reached HashToPoint call. There is no common word
 limit `K`. For an ideal target hash, `ae_hashTerminates_iidByteOracle_atDegree` proves almost
 sure termination simultaneously for all queries, as required by `rust_forgery_bound_of_hash_terminates`.
-This does not prove that signing retries eventually succeed. The independent-stream model replaces the attempt's SHAKE source; it is the
-pseudorandomness assumption, with no claim that a single fixed SHAKE instance produces the product
-distribution. `Refine.RustForgery.preparedKey_spec` connects the key in the experiment to the Rust
+The signing-query proof separately bounds the retry probability. `Refine.RustForgery.preparedKey_spec` connects the key in the experiment to the Rust
 preparation and parsing entry points.
 
 Components (all without hypotheses beyond their statements):
@@ -82,23 +97,23 @@ Numbers of the leaf sampler proved in Lean:
 
 | quantity | Falcon-512 | Falcon-1024 | where |
 |---|---|---|---|
-| endpoint relative error | `≤ 2894·10^-18 < 2^-48.01` | same | `Math.DirectEndpoint.endpoint_core`, `eps_le_weightEps` (polynomial `|p(r) e^{r ln2/32} − 1| ≤ 7.072·10^-17`, `Cert.DirectWeight.weightPoly_exp`) |
+| endpoint relative error | `< 2^-48.01` | same | `Math.DirectEndpoint.endpoint_core`, `eps_le_weightEps` (polynomial `|p(r) e^{r ln2/32} − 1| < 2^-53.65`, `Cert.DirectWeight.weightPoly_exp`) |
 | endpoint fits its interval | `U ≤ cells·2^70` for all 36 intervals | same | `Math.DirectEndpoint.endpointFits_of_admitted`, `Cert.DirectDecoder.capacity` |
 | one-step factor `u` (`A = exp((β−1)u 2^-77)`) | 0.29 | 0.13 | `Cert.DirectMoment` |
 | block bound `δ` | `2^-78.769` | `2^-79.873` | `Cert.DirectReserve.deltaR_1880_lt`, `deltaR_3072_lt`; `block_moment_target_holds` |
 | `B` at `N = 2^64` | 0.052913 | 0.049233 | `directB` |
-| `T` at `N = 2^64` (`X̂_γ = 2^-69.87 / 2^-67.16`) | 0.024676 | 0.161129 | `directT`, `Cert.DirectTreeBound` |
+| `T` at `N = 2^64` (`X̂_γ < 2^-69.869 / 2^-67.162`) | 0.024676 | 0.161129 | `directT`, `Cert.DirectTreeBound` |
 | loss | `< 0.1706152 < 0.171` | `< 0.4473259 < 0.448` | `Cert.DirectLoss.direct_loss_512_sharp`, `direct_loss_1024_sharp` |
 
 
-## Assumptions
+## Assumptions for the fixed-attempt results
 
 * SHAKE model. SHAKE256 is not translated. The translation declares its types and functions as eight external declarations (`Generated/TypesExternal.lean`: `shake.Shake256`, `shake.Shake256Reader`; `Generated/FunsExternal.lean`: `shake.Shake256.Insts.CoreDefaultDefault.default`, `shake.Shake256.update`, `shake.Shake256.finalize_xof`, `shake.Shake256Reader.read`, `shake.Shake256Reader.clear`, `signing.xof`). The other functions of `FunsExternal.lean` are definitions with the Rust semantics. `#print axioms` of the main theorem lists these eight declarations and `propext`, `Classical.choice`, `Quot.sound`; `direct_forgery_bound` and `direct_forgery_bound_table` use only the last three. Their behaviour enters only through the hypotheses `XofStreams X` (the signing XOF delivers the stream `X` of the absorbed bytes), `ClearOk` (`Shake256Reader::clear` returns; the cleared reader is not read again) and `ShakeRefines (prepXof X)` (key-expansion SHAKE agrees with `X`), and through `StreamModel` in clause (1).
-* Independent uniform pseudorandom streams: clause (2) and everything after it are about independent uniform pseudorandom streams (`Math.Theorem5.callStreams`); identifying the streams `SHAKE256(hedged ‖ LEB128(j))` with such streams models SHAKE256 as a random function, outside Lean.
+* The probability model supplies a fresh independent uniform byte stream to each attempt. A computational bound for the concrete SHAKE256 stream generator would also require its distinguishing advantage.
 * HashToPoint output words: `hash_to_point` is modelled with a bound `K` on the number of words (`Spec.SignLoop.hashToPoint`); in clause (1) an attempt whose target needs more than `K` words makes the transcript undefined, in clause (2) and in the distributions it counts as a rejected attempt.
 * Admitted keys: `KeyDomain.Encoded`, `Matching` and `KeyCond` are hypotheses of the expansion result. See the paper's Corollary 1 for the generator argument. The Rust forgery theorem also assumes the stored-hash equation `storedHash = SHAKE256(encoded public key)[0:64]`; expansion does not check it.
 * Regular attempts in clause (1): `AttemptsRegular` (no sampled coordinate with `|z_i| ≥ 18433`); its failure lies in the reconstruction exception `bad` (see above).
-* At most `N < 2^64` signing attempts in the experiment.
+* The fixed-attempt forgery results assume fewer than $2^{64}$ attempts in total.
 * Ideal security: the corollary `direct_forgery_bound` takes as hypothesis that the integer-reconstruction experiment with the same fresh-salt rule (`Math.IntegerReference.attInt`, the ideal Gaussian path distribution with integer reconstruction) has forgery probability at most `2^-λ`.
 
 ## Tools
@@ -134,6 +149,10 @@ export FALCON_LEAN_BUILD="$artifact/lean/.build"
 export FALCON_LEAN_MEM_GB=80
 lake env python3 "$artifact/lean/scripts/build.py" FalconQ64
 lake env python3 "$artifact/lean/scripts/build.py" FalconQ64 --axioms \
+  FalconQ64.Math.SigningQueries.signing_success \
+  FalconQ64.Math.SigningQueries.query_forgery_bound \
+  FalconQ64.Refine.RustQueries.replies_append_call \
+  FalconQ64.Refine.RustQueries.rust_query_forgery_bound \
   FalconQ64.Refine.Theorem5Direct.theorem5_direct_rust_holds \
   FalconQ64.Refine.Theorem5Direct.direct_forgery_bound \
   FalconQ64.Refine.Theorem5Direct.direct_forgery_bound_table \
@@ -156,4 +175,4 @@ lake env python3 "$artifact/lean/scripts/build.py" FalconQ64 --axioms \
 
 `FalconQ64.lean` imports every module under `FalconQ64/` (directly or through the modules it imports), so `build.py FalconQ64` and `build.py` (no argument) build the same set. The build runs one Lean process at a time. `FALCON_LEAN_MEM_GB` sets the per-process address-space ceiling in GiB. An empty build directory forces recompilation of all project modules. On a machine where Lean cannot create its worker threads under this ceiling, put a wrapper `lean` that calls the real binary with `-j8` in front of `PATH`.
 
-Witness generators of the certificates (Python; they only produce the integers that the Lean kernel checks with `decide +kernel`, no verdict is trusted): `scripts/direct/gen_moment.py` (partition trees of `Cert/DirectMoment.lean`), `gen_reserve.py` (`Cert/DirectReserve.lean`), `gen_decoder.py` (decoder tables of `Cert/DirectDecoder.lean`), `polycert.py` (`Cert/DirectWeight.lean`), `loss_cert.py` (`Cert/DirectLoss.lean`). `scripts/twiddle126.py` writes and checks the packed literal of the rotation table `TWIDDLE126` in `Generated/FunsExternal.lean` (a nested literal of the Rust table is too large to elaborate). The Python mirror of the leaf and loss formulas is `checks/kernels/samplerzac.py`; the tree comparison is `checks/kernels/direct_tree.py`, which reads the certified constants of `Cert/Online.lean`.
+Witness generators of the certificates (Python; they only produce the integers that the Lean kernel checks with `decide +kernel`, no verdict is trusted): `scripts/direct/gen_moment.py` (partition trees of `Cert/DirectMoment.lean`), `gen_reserve.py` (`Cert/DirectReserve.lean`), `gen_decoder.py` (decoder tables of `Cert/DirectDecoder.lean`), `polycert.py` (`Cert/DirectWeight.lean`), `loss_cert.py` (`Cert/DirectLoss.lean`). `scripts/twiddle126.py` writes and checks the packed literal of the rotation table `TWIDDLE126` in `Generated/FunsExternal.lean` (a nested literal of the Rust table is too large to elaborate). The Python mirror of the leaf and fixed-attempt loss formulas is `checks/kernels/samplerzac.py`; the tree comparison is `checks/kernels/direct_tree.py`, which reads the certified constants of `Cert/Online.lean`.

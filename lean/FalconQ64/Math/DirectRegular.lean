@@ -262,7 +262,8 @@ private theorem callStreams_succ (L N : ℕ) :
   funext z
   rw [Theorem5.k4_seqDist_const (streamDist L) N ([] ++ [z]) []]
 
-private theorem irregularStreams_le_count (hS : SignerSetup xof tabs Pw S compact raw f g F G h t)
+/-- The union bound applies to any finite number of candidate attempts. -/
+theorem irregularStreams_le_count (hS : SignerSetup xof tabs Pw S compact raw f g F G h t)
     (req : List CandidateOutcome → AttemptCtx) (r : ℕ)
     (htarget : ∀ hist salt st, req hist salt = some st → ∃ c : Fin n → Fin 12289, st = signTargetOf t salt c) :
     ∀ N hist, prob (Theorem5.callStreams N (saltLen + directStreamLen t.n + r))
@@ -304,19 +305,23 @@ private theorem irregularStreams_le_count (hS : SignerSetup xof tabs Pw S compac
     push_cast
     linarith
 
-/-- The direct experiment has an irregular attempt with probability at most `2^-1719` for either degree. -/
-theorem irregularStreams_le (hS : SignerSetup xof tabs Pw S compact raw f g F G h t)
-    (req : List CandidateOutcome → AttemptCtx) (r N : ℕ) (hN : N ≤ 2 ^ 64)
-    (htarget : ∀ hist salt st, req hist salt = some st → ∃ c : Fin n → Fin 12289, st = signTargetOf t salt c) :
-    prob (Theorem5.callStreams N (saltLen + directStreamLen t.n + r))
-      {tps | IrregularStreams S t req N [] tps} ≤ (2 : ℝ) ^ (-(1719 : ℝ)) := by
-  refine (irregularStreams_le_count hS req r htarget N []).trans ?_
+theorem irregular_count_le (N : ℕ) (hN : N ≤ 2 ^ 64) :
+    (N : ℝ) * (2 : ℝ) ^ (-(1783 : ℝ)) ≤ (2 : ℝ) ^ (-(1719 : ℝ)) := by
   have hpow : (2 : ℝ) ^ (-(1719 : ℝ)) = (2 : ℝ) ^ (64 : ℕ) * (2 : ℝ) ^ (-(1783 : ℝ)) := by
     rw [← Real.rpow_natCast, ← Real.rpow_add (by norm_num)]
     congr 1
     norm_num
   rw [hpow]
   exact mul_le_mul_of_nonneg_right (by exact_mod_cast hN) (by positivity)
+
+/-- The direct experiment has an irregular attempt with probability at most `2^-1719` for either degree. -/
+theorem irregularStreams_le (hS : SignerSetup xof tabs Pw S compact raw f g F G h t)
+    (req : List CandidateOutcome → AttemptCtx) (r N : ℕ) (hN : N ≤ 2 ^ 64)
+    (htarget : ∀ hist salt st, req hist salt = some st → ∃ c : Fin n → Fin 12289, st = signTargetOf t salt c) :
+    prob (Theorem5.callStreams N (saltLen + directStreamLen t.n + r))
+      {tps | IrregularStreams S t req N [] tps} ≤ (2 : ℝ) ^ (-(1719 : ℝ)) :=
+  (irregularStreams_le_count hS req r htarget N []).trans (irregular_count_le N hN)
+
 /-- On streams outside `IrregularStreams`, every candidate in a defined transcript is regular. -/
 theorem attemptsRegular_of_not_irregular (hn : t.n = 512 ∨ t.n = 1024)
     (req : List CandidateOutcome → AttemptCtx) (r N : ℕ) (tps : List (List ℕ))
@@ -398,27 +403,26 @@ private theorem transcript_of_defined (req : List CandidateOutcome → Option At
       exact ⟨tail, ih _ _ _ ht, ho⟩
     | some ctx =>
       cases hc : ctx ((tps.headD []).take saltLen) with
-      | none => simp only [directAttemptTranscript, hr, hc] at h <;> cases h
+      | none => simp only [directAttemptTranscript, hr, hc] at h; cases h
       | some st =>
         cases hd : directStreamAttempt S t st ((tps.headD []).drop saltLen) with
         | done o rest =>
           simp only [directAttemptTranscript, hr, hc, hd, Option.map_eq_some_iff] at h ⊢
           obtain ⟨tail, ht, ho⟩ := h
           exact ⟨tail, ih _ _ _ ht, ho⟩
-        | stop => simp only [directAttemptTranscript, hr, hc, hd] at h <;> cases h
-        | stuck => simp only [directAttemptTranscript, hr, hc, hd] at h <;> cases h
+        | stop => simp only [directAttemptTranscript, hr, hc, hd] at h; cases h
+        | stuck => simp only [directAttemptTranscript, hr, hc, hd] at h; cases h
 
-/-- Coupling on the independent pseudorandom streams: an observed transcript agreeing with the
-spec outside the irregular candidates is within `2^-1719` in total variation. -/
-theorem transcript_tv_of_agrees (hS : SignerSetup xof tabs Pw S compact raw f g F G h t)
-    (req : List CandidateOutcome → AttemptCtx) (r N : ℕ) (hN : N ≤ 2 ^ 64)
+/-- For any finite transcript, only irregular attempts can break the coupling. -/
+theorem transcript_tv_of_agrees_count (hS : SignerSetup xof tabs Pw S compact raw f g F G h t)
+    (req : List CandidateOutcome → AttemptCtx) (r N : ℕ)
     (htarget : ∀ hist salt st, req hist salt = some st → ∃ c : Fin n → Fin 12289, st = signTargetOf t salt c)
     (observe : List (List ℕ) → List CandidateOutcome)
     (hagrees : ∀ tps ∈ (Theorem5.callStreams N (saltLen + directStreamLen t.n + r)).support,
       ¬ IrregularStreams S t req N [] tps →
       directAttemptTranscript S t (some ∘ req) .retry none N [] tps = some (observe tps)) :
     tvPMF ((Theorem5.callStreams N (saltLen + directStreamLen t.n + r)).map observe)
-      (transcriptDist (some ∘ req) (saltAtt (attQd S t)) .retry N) ≤ (2 : ℝ) ^ (-(1719 : ℝ)) := by
+      (transcriptDist (some ∘ req) (saltAtt (attQd S t)) .retry N) ≤ N * (2 : ℝ) ^ (-(1783 : ℝ)) := by
   let μ := Theorem5.callStreams N (saltLen + directStreamLen t.n + r)
   let M := transcriptDist (some ∘ req) (saltAtt (attQd S t)) .retry N
   let model tps := directAttemptTranscript S t (some ∘ req) .retry (some .retry) N [] tps
@@ -445,5 +449,18 @@ theorem transcript_tv_of_agrees (hS : SignerSetup xof tabs Pw S compact raw f g 
   rw [← he, tvPMF, dens_map, dens_map]
   refine (tvDist_pushR_disagree observe spec (dens μ) (dens_isProb μ) good hgood).trans ?_
   rw [← prob_eq_massOn, hprob]
-  exact irregularStreams_le hS req r N hN htarget
+  exact irregularStreams_le_count hS req r htarget N []
+
+/-- For at most `2^64` attempts the coupling costs at most `2^-1719`. -/
+theorem transcript_tv_of_agrees (hS : SignerSetup xof tabs Pw S compact raw f g F G h t)
+    (req : List CandidateOutcome → AttemptCtx) (r N : ℕ) (hN : N ≤ 2 ^ 64)
+    (htarget : ∀ hist salt st, req hist salt = some st → ∃ c : Fin n → Fin 12289, st = signTargetOf t salt c)
+    (observe : List (List ℕ) → List CandidateOutcome)
+    (hagrees : ∀ tps ∈ (Theorem5.callStreams N (saltLen + directStreamLen t.n + r)).support,
+      ¬ IrregularStreams S t req N [] tps →
+      directAttemptTranscript S t (some ∘ req) .retry none N [] tps = some (observe tps)) :
+    tvPMF ((Theorem5.callStreams N (saltLen + directStreamLen t.n + r)).map observe)
+      (transcriptDist (some ∘ req) (saltAtt (attQd S t)) .retry N) ≤ (2 : ℝ) ^ (-(1719 : ℝ)) :=
+  (transcript_tv_of_agrees_count hS req r N htarget observe hagrees).trans (irregular_count_le N hN)
+
 end FalconQ64.Math.DirectRegular

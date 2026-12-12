@@ -134,7 +134,7 @@ theorem hashCallsTerminate_of_all (S : Walk.Tables) (X : List ℕ → ℕ → �
   | nil => trivial
   | cons z zs ih => exact ⟨hX _, ih _⟩
 
-private theorem attemptTargetUnbounded_witness (X : List ℕ → ℕ → ℕ) (t : Storage.ExpandedKey)
+theorem attemptTargetUnbounded_witness (X : List ℕ → ℕ → ℕ) (t : Storage.ExpandedKey)
     (I : SignLoop.SignInput) (salt : List ℕ) (st : SignAttempt.SignTarget)
     (h : attemptTargetUnbounded X t I salt = some st) :
     ∃ k, attemptTarget X t k I salt = some st := by
@@ -142,7 +142,7 @@ private theorem attemptTargetUnbounded_witness (X : List ℕ → ℕ → ℕ) (t
   obtain ⟨k, hk⟩ := SignLoop.hashToPointUnbounded_some_iff.mp hc
   exact ⟨k, by simp [attemptTarget, hk]⟩
 
-private theorem transcript_defined_of_hashCallsTerminate (S : Walk.Tables) (X : List ℕ → ℕ → ℕ)
+theorem transcript_defined_of_hashCallsTerminate (S : Walk.Tables) (X : List ℕ → ℕ → ℕ)
     (t : Storage.ExpandedKey) (hn : t.n = 512 ∨ t.n = 1024)
     (I : List CandidateOutcome → SignLoop.SignInput) (r : ℕ)
     (hist : List CandidateOutcome) (tps : List (List ℕ))
@@ -314,14 +314,15 @@ private theorem foldl_observe_eq {α β : Type} (step : List β → α → β) (
   simpa [List.take_of_length_le hlen.le] using hprefix os.length le_rfl
 
 set_option maxHeartbeats 1000000 in
-/-- Transfer the bound for a request rule whose successful targets have finite hash witnesses. -/
-private theorem rust_forgery_bound_for_input (n : ℕ) (hn : n = 512 ∨ n = 1024) {Ω : Type} (μ : PMF Ω)
+/-- For any finite number of attempts, an event on the translated Rust transcript can exceed
+its probability under the fixed-point specification only by the irregular-stream bound. -/
+theorem rust_event_bound_for_input (n : ℕ) (hn : n = 512 ∨ n = 1024) {Ω : Type} (μ : PMF Ω)
     (key : Ω → PreparedKey n) (X : List ℕ → ℕ → ℕ) (hX : XofStreams X) (hclear : ClearOk)
     (I : Ω → List CandidateOutcome → SignLoop.SignInput)
     (req : Ω → List CandidateOutcome → AttemptCtx)
     (hrefines : ∀ ω hist salt st, req ω hist salt = some st →
       ∃ k, attemptTarget X (key ω).mathKey.t k (I ω hist) salt = some st)
-    (N r : ℕ) (hN : N < 2 ^ 64)
+    (N r : ℕ)
     (mu : Ω → List CandidateOutcome → Std.Array Std.U8 64#usize)
     (buffers : Ω → List (List ℕ) → List CandidateOutcome → signing.AttemptBuffers)
     (reader : List ℕ → shake.Shake256Reader)
@@ -333,18 +334,12 @@ private theorem rust_forgery_bound_for_input (n : ℕ) (hn : n = 512 ∨ n = 102
       tps ∈ (Math.Theorem5.callStreams N (saltLen + directStreamLen (key ω).mathKey.t.n + r)).support →
       ∃ os, directAttemptTranscript directCodeTables (key ω).mathKey.t
         (some ∘ req ω) .retry none N [] tps = some os)
-    (Fset : Set (Ω × List CandidateOutcome)) (lam : ℝ) (hlam : lam ≤ lamTable n) :
-    let ideal ω := transcriptDist (some ∘ req ω) (saltAtt (Math.IntegerReference.attInt
-      (key ω).mathKey.S (key ω).mathKey.t (key ω).mathKey.f (key ω).mathKey.g
-      (key ω).mathKey.F (key ω).mathKey.G)) .retry N
+    (Fset : Set (Ω × List CandidateOutcome)) :
+    let spec ω := transcriptDist (some ∘ req ω) (saltAtt (attQd (key ω).mathKey.S (key ω).mathKey.t)) .retry N
     let rust ω := (Math.Theorem5.callStreams N (saltLen + directStreamLen (key ω).mathKey.t.n + r)).map
       (observeTranscript (key ω) (mu ω) (buffers ω) reader)
-    prob (experiment μ ideal) Fset ≤ (2 : ℝ) ^ (-lam) →
-    prob (experiment μ rust) Fset ≤ (2 : ℝ) ^ (-(lam - directLossLimit n)) := by
+    prob (experiment μ rust) Fset ≤ prob (experiment μ spec) Fset + (N : ℝ) * (2 : ℝ) ^ (-(1783 : ℝ)) := by
   dsimp only
-  intro hideal
-  apply Theorem5Direct.direct_forgery_bound_with_exception n hn μ (fun ω => (key ω).mathKey) _
-    .retry N hN Fset lam hlam hideal
   apply Math.prob_experiment_le_add
   intro ω
   let k := key ω
@@ -352,7 +347,7 @@ private theorem rust_forgery_bound_for_input (n : ℕ) (hn : n = 512 ∨ n = 102
   have hS := k.mathKey.setup
   rw [show (key ω).mathKey.S = directCodeTables from k.tables]
   rw [k.tables] at hS
-  refine Math.DirectRegular.transcript_tv_of_agrees hS (req ω) r N hN.le ?_ _ ?_
+  refine Math.DirectRegular.transcript_tv_of_agrees_count hS (req ω) r N ?_ _ ?_
   · intro hist salt st hs
     obtain ⟨K, hK⟩ := hrefines ω hist salt st hs
     exact Math.DirectRegular.attemptTarget_signTargetOf hS X K (I ω hist) salt st hK
@@ -387,6 +382,41 @@ private theorem rust_forgery_bound_for_input (n : ℕ) (hn : n = 512 ∨ n = 102
       st hK os[i] rest hd (hregular i hi z hz _ rfl st hst)
   rw [hrun]
   exact hos
+
+set_option maxHeartbeats 1000000 in
+/-- Transfer the bound for a request rule whose successful targets have finite hash witnesses. -/
+private theorem rust_forgery_bound_for_input (n : ℕ) (hn : n = 512 ∨ n = 1024) {Ω : Type} (μ : PMF Ω)
+    (key : Ω → PreparedKey n) (X : List ℕ → ℕ → ℕ) (hX : XofStreams X) (hclear : ClearOk)
+    (I : Ω → List CandidateOutcome → SignLoop.SignInput)
+    (req : Ω → List CandidateOutcome → AttemptCtx)
+    (hrefines : ∀ ω hist salt st, req ω hist salt = some st →
+      ∃ k, attemptTarget X (key ω).mathKey.t k (I ω hist) salt = some st)
+    (N r : ℕ) (hN : N < 2 ^ 64)
+    (mu : Ω → List CandidateOutcome → Std.Array Std.U8 64#usize)
+    (buffers : Ω → List (List ℕ) → List CandidateOutcome → signing.AttemptBuffers)
+    (reader : List ℕ → shake.Shake256Reader)
+    (hmu : ∀ ω hist, bytesOf (mu ω hist).val = (I ω hist).mu X)
+    (hbuf : ∀ ω tps hist, BufOK (key ω).mathKey.t.n (buffers ω tps hist))
+    (hreader : ∀ ω z, z ∈ (streamDist (saltLen + directStreamLen (key ω).mathKey.t.n + r)).support →
+      streamDelivers (reader z) z)
+    (hdefined : ∀ ω tps,
+      tps ∈ (Math.Theorem5.callStreams N (saltLen + directStreamLen (key ω).mathKey.t.n + r)).support →
+      ∃ os, directAttemptTranscript directCodeTables (key ω).mathKey.t
+        (some ∘ req ω) .retry none N [] tps = some os)
+    (Fset : Set (Ω × List CandidateOutcome)) (lam : ℝ) (hlam : lam ≤ lamTable n) :
+    let ideal ω := transcriptDist (some ∘ req ω) (saltAtt (Math.IntegerReference.attInt
+      (key ω).mathKey.S (key ω).mathKey.t (key ω).mathKey.f (key ω).mathKey.g
+      (key ω).mathKey.F (key ω).mathKey.G)) .retry N
+    let rust ω := (Math.Theorem5.callStreams N (saltLen + directStreamLen (key ω).mathKey.t.n + r)).map
+      (observeTranscript (key ω) (mu ω) (buffers ω) reader)
+    prob (experiment μ ideal) Fset ≤ (2 : ℝ) ^ (-lam) →
+    prob (experiment μ rust) Fset ≤ (2 : ℝ) ^ (-(lam - directLossLimit n)) := by
+  dsimp only
+  intro hideal
+  apply Theorem5Direct.direct_forgery_bound_with_exception n hn μ (fun ω => (key ω).mathKey) _
+    .retry N hN Fset lam hlam hideal
+  exact (rust_event_bound_for_input n hn μ key X hX hclear I req hrefines N r mu buffers reader
+    hmu hbuf hreader hdefined Fset).trans (add_le_add_right (Math.DirectRegular.irregular_count_le N hN.le) _)
 
 /-- The prepared-key specialization for adversaries that use only call results. -/
 theorem rust_forgery_bound_prepared (n : ℕ) (hn : n = 512 ∨ n = 1024) {Ω : Type} (μ : PMF Ω)
