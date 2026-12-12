@@ -2,7 +2,7 @@
 
 This repository accompanies the [preliminary version (PDF)](paper/falcon_preliminary.pdf) of *SamplerZAC: Fast Rejection-Free Leaf Sampling for Fixed-Point Falcon with Concrete Security*. It contains the C and Rust signers, numerical checks and benchmark data. Both signers sample 128 integers from each 376-byte block of SHAKE256 output, evaluate one Gaussian weight per integer and use an 84-bit grid for the probability intervals.
 
-The [signing times](results/campaign_20261213/SUMMARY.md) are measurements of C. Agreement between the two implementations is checked by [byte-for-byte comparisons](validation/README.md) on the test inputs.
+The [signing times](results/campaign_20261213_d507414/SUMMARY.md) are measurements of C. Agreement between the two implementations is checked by [byte-for-byte comparisons](validation/README.md) on the test inputs.
 
 | Question | Reproduce from the repository root |
 |---|---|
@@ -10,7 +10,7 @@ The [signing times](results/campaign_20261213/SUMMARY.md) are measurements of C.
 | Do the expanded keys and signatures match the recorded digests? | Run `make -C implementation/c test`, `make -C implementation/c test SIMD=auto` and `(cd implementation/rust && cargo test --release --locked)`. The C tests also verify each signature. |
 | Which C and Rust outputs agree? | Run `python3 -B validation/check_implementations.py --sanitizers` on Linux. The [implementation checks](validation/README.md) compare expanded keys and signatures byte for byte across Rust and the portable and AVX2 C builds, then check the signatures with the public verifier. |
 | Which statements does the Lean kernel check? | The [proof index](lean/PAPER_AND_LEAN.md) links the theorems to their proofs. The [Lean guide](lean/README.md) gives build instructions. The [signing-query bound](lean/FalconQ64/Refine/RustQueries.lean) covers the translated Rust attempts. |
-| How can I reproduce the signing and expansion results? | Run `bash benchmarks/table1/run.sh WORKDIR` on x86-64 Linux with a clean checkout and a work directory outside the repository. The [protocol](benchmarks/table1/README.md) covers the baselines, build flags and checks. The [timing archive](results/campaign_20261213/SUMMARY.md) includes the data for Tables 2 and 4 of the preliminary paper. |
+| How can I reproduce the signing and expansion results? | Run `bash benchmarks/table1/run.sh WORKDIR` on x86-64 Linux with a clean checkout and a work directory outside the repository. The [protocol](benchmarks/table1/README.md) covers the baselines, build flags and checks. The [timing archive](results/campaign_20261213_d507414/SUMMARY.md) includes the data for Tables 2 and 4 of the preliminary paper. |
 | What does a full-width acceptance test cost in the published SamplerZ? | See [the SamplerZ measurement](benchmarks/samplerz_fullbyte/README.md). |
 | Which operations of the C library depend on secret data? | Run `bash benchmarks/ct/ct.sh OUTDIR` on Linux with Valgrind, GCC and Clang 18; the [Memcheck traces](benchmarks/ct/README.md) classify every reported operation of signing, key expansion and key opening. |
 
@@ -23,7 +23,7 @@ The test keys in `implementation/keys` are public fixtures. The signature tests 
 * `checks/`: the numerical certificates (Python with python-flint) for the generator, the sampler constants, the key-expansion error bounds and the loss bound.
 * `validation/`: byte-for-byte comparisons of C and Rust, the constant tables and the word-level oracle of the key-expansion arithmetic.
 * [Benchmarks](benchmarks/README.md) for key expansion, signing, individual phases, the full-width SamplerZ test and Memcheck traces.
-* [December 13 timing data](results/campaign_20261213/SUMMARY.md) from the same linking procedure for all implementations of each operation. The [December 9 archive](results/campaign_20261209/SUMMARY.md) preserves the earlier measurements, Memcheck traces and C–Rust checks.
+* [December 13 timing data](results/campaign_20261213_d507414/SUMMARY.md) for the current C implementation. The [earlier run](results/campaign_20261213/SUMMARY.md) includes the separate full-width comparison and the 16-key hybrid replay. The [December 9 archive](results/campaign_20261209/SUMMARY.md) includes Memcheck traces and C–Rust checks.
 
 ## Security bound
 

@@ -65,7 +65,7 @@ The phase split of signing (H versus O) and expansion (P versus O) is in [`../ph
 
 ## Results
 
-The [timing archive](../../results/campaign_20261213/SUMMARY.md) contains the raw data and build records for commit `816297c7b6bc6677767cd2f1458f6860214cfd1c`. The machine was an Intel Core i7-9700K (logical CPU 3, Clang 18.1.3, Linux under WSL2). The verifier recomputes counts, pooled medians and medians by pass or series. It also checks that all four runs used the same clean revision, compiler, kernel, CPU and affinity.
+The [timing archive](../../results/campaign_20261213_d507414/SUMMARY.md) contains the raw data and build records for commit `d50741462759e14c2146ca01d707f68d6a1746ed`. The machine was an Intel Core i7-9700K (logical CPU 3, Clang 18.1.3, Linux under WSL2). The verifier recomputes counts, pooled medians and medians by pass or series. It also checks that all four runs used the same clean revision, compiler, kernel, CPU and affinity.
 
 ## Files
 
