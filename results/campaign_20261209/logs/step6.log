@@ -1,0 +1,114 @@
+step 6 start 2026-12-09T00:22:51+09:00 commit 8a187794b2ece344ea66fd5917bc7af5cf5ec9ff clean=yes
+== compare_signatures main 2026-12-09T00:22:51+09:00
+[main] Rust: 16 expanded keys and 12800 signatures, transcript SHA-256 0ec887f0a2b9d846989eacbd617659b78a5af92d4fb169ff003dcce352a562e0
+[main] gcc portable: 12800 signatures accepted by fndsa_verify; transcript identical to Rust
+[main] gcc AVX2: 12800 signatures accepted by fndsa_verify; transcript identical to Rust
+[main] clang-18 portable: 12800 signatures accepted by fndsa_verify; transcript identical to Rust
+[main] clang-18 AVX2: 12800 signatures accepted by fndsa_verify; transcript identical to Rust
+[main] Falcon-512: 6400 signatures; 2 accepted after a retry, 2 rejected attempts in all (largest attempt index 1, 0 signatures with a two-byte label)
+[main] Falcon-1024: 6400 signatures; 10 accepted after a retry, 10 rejected attempts in all (largest attempt index 1, 0 signatures with a two-byte label)
+[main] known retry: n=512 key 0 round 253 accepted at attempt 1
+[main] known retry: n=512 key 2 round 73 accepted at attempt 1
+[main] known retry: n=1024 key 0 round 508 accepted at attempt 1
+[main] known retry: n=1024 key 1 round 471 accepted at attempt 1
+== compare_signatures forced 2026-12-09T00:23:24+09:00
+test-only norm bounds 25000000 (Falcon-512) and 53500000 (Falcon-1024)
+[forced] Rust: 16 expanded keys and 128 signatures, transcript SHA-256 5faaf38292014f7f41555166ae617681a386d1f037f262b17187c30ff026eac5
+[forced] gcc portable: 128 signatures accepted by fndsa_verify; transcript identical to Rust
+[forced] gcc AVX2: 128 signatures accepted by fndsa_verify; transcript identical to Rust
+[forced] clang-18 portable: 128 signatures accepted by fndsa_verify; transcript identical to Rust
+[forced] clang-18 AVX2: 128 signatures accepted by fndsa_verify; transcript identical to Rust
+[forced] Falcon-512: 64 signatures; 64 accepted after a retry, 12598 rejected attempts in all (largest attempt index 951, 33 signatures with a two-byte label)
+[forced] Falcon-1024: 64 signatures; 64 accepted after a retry, 10417 rejected attempts in all (largest attempt index 1053, 30 signatures with a two-byte label)
+== compare_tables gcc 2026-12-09T00:24:03+09:00
+   Compiling version_check v0.9.5
+   Compiling typenum v1.20.1
+   Compiling keccak v0.1.6
+   Compiling generic-array v0.14.7
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling sha3 v0.10.9
+   Compiling falcon-scalar v0.1.0 (/tmp/falcon-tables-ko0ji4r3/implementation/rust)
+    Finished `release` profile [optimized] target(s) in 3.54s
+     Running unittests src/lib.rs (/tmp/falcon-tables-ko0ji4r3/target/release/build/falcon-scalar/4fc86bf934b10705/out/falcon_scalar-4fc86bf934b10705)
+expansion.q_inverse: 2048 words, SHA-256 0335d6a50fa79fb22c1314b998cd6e9f6d4010ad8a2806a2855cf384a5329122, identical in C portable, C AVX2, Rust
+expansion.q_scale: 4 words, SHA-256 d11c0fe68bb60f7daec54dbf45bc12f618705f07bc4f212832e40c631484d8aa, identical in C portable, C AVX2, Rust
+expansion.lift_forward: 2048 words, SHA-256 004a91d17ab087a899afd69ac658789d97cab403b951f13559616face1daf981, identical in C portable, C AVX2, Rust
+expansion.lift_inverse: 2048 words, SHA-256 9facf07913fd936c552ba771c057c6c93fc40fd521eec33b25ece0dea9c18482, identical in C portable, C AVX2, Rust
+expansion.lift_scale: 4 words, SHA-256 556eb95da05db0671ad3ef3934bfbd439191046022a2ec6302be7f851cf61173, identical in C portable, C AVX2, Rust
+expansion.q64_wr: 512 words, SHA-256 215d40e50c8176fef4039d9668039f6d02beebdd064ac6ec53d47133f70f09cd, identical in C portable, C AVX2, Rust
+expansion.q64_wi: 512 words, SHA-256 7ec93ba0562bc75760cd5fe25fab5fa1e45860291aad50fde8789ceb1de673a2, identical in C portable, C AVX2, Rust
+expansion.q64_pr: 512 words, SHA-256 18f9d286172fde93f6f3fefc87b95360b0b6a08b461ff1801545050ab013574a, identical in C portable, C AVX2, Rust
+signing.x_SIN: 512 words, SHA-256 f3d4d7510827f3863e72f4fa912035a2b27df07b5a6a11abfd23e2aa46f91b1a, identical in C portable, C AVX2, Rust
+signing.slopes: 512 words, SHA-256 ce854447599560fa4ba41a8f11c3bc6df05d7676d86e6142b701ccdad337427c, identical in C portable, C AVX2, Rust
+mq.GM: 1024 words, SHA-256 bac53b4932735158205eb944fed85d4f8e3671c83064f4d572e8345e4c94e53f, identical in C portable, C AVX2, Rust
+mq.iGM: 1024 words, SHA-256 7e552cf6f697276743a61916edd137b9ec18bc6887e78e1fb3d4b739b0c1f507, identical in C portable, C AVX2, Rust
+mq2.GM: 1024 words, SHA-256 337cf515958c3e7f1547e539e5453135bb7feeabf7d81b4eaae9e1f29f9c62b3, identical in C portable, C AVX2, Rust
+mq2.iGM: 1024 words, SHA-256 dd9c529bcdaa959bd077c4f1f2b6f333d8acf1bfcdab51ccd7400b7100fe7bba, identical in C portable, C AVX2, Rust
+leaf.starts_512: 36 words, SHA-256 2115f67bf9d4f9971bd0d7121d3d7c10e35f589d1eaab687739d60f5c2678245, identical in C portable, C AVX2, Rust
+leaf.starts_1024: 36 words, SHA-256 519563e5f874ccc05b497230438a3394f95f8aaf07296dc4140a61076a7e589c, identical in C portable, C AVX2, Rust
+params.512: 3 words, SHA-256 8bee0427c57a5ea463db792403146d9dbf5657c0b485e759365d92d74f22a084, identical in C portable, C AVX2, Rust
+params.1024: 3 words, SHA-256 02edb7c8037fe3a92693f2d959b1aa982d0da75cc4f7d9621a918a30ddf7146f, identical in C portable, C AVX2, Rust
+C portable conversion.mq2_signed_to_int (p = 18433): equals f_p at 65536 of 65536 inputs; equals f_p on [-32766, 32765]: yes
+C AVX2 conversion.mq2_signed_to_int (p = 18433): equals f_p at 65535 of 65536 inputs, differs at [-32768]; equals f_p on [-32766, 32765]: yes
+Rust conversion.mq2_signed_to_int (p = 18433): equals f_p at 65536 of 65536 inputs; equals f_p on [-32766, 32765]: yes
+C portable conversion.mq_signed_to_int (p = 12289): equals f_p at 65536 of 65536 inputs; equals f_p on [-9216, 9216]: yes
+C AVX2 conversion.mq_signed_to_int (p = 12289): equals f_p at 65535 of 65536 inputs, differs at [-32768]; equals f_p on [-9216, 9216]: yes
+Rust conversion.mq_signed_to_int (p = 12289): equals f_p at 65536 of 65536 inputs; equals f_p on [-9216, 9216]: yes
+tables and conversion match
+== compare_tables clang-18 2026-12-09T00:24:14+09:00
+   Compiling version_check v0.9.5
+   Compiling typenum v1.20.1
+   Compiling keccak v0.1.6
+   Compiling generic-array v0.14.7
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling sha3 v0.10.9
+   Compiling falcon-scalar v0.1.0 (/tmp/falcon-tables-b7iigaf5/implementation/rust)
+    Finished `release` profile [optimized] target(s) in 3.55s
+     Running unittests src/lib.rs (/tmp/falcon-tables-b7iigaf5/target/release/build/falcon-scalar/4fc86bf934b10705/out/falcon_scalar-4fc86bf934b10705)
+expansion.q_inverse: 2048 words, SHA-256 0335d6a50fa79fb22c1314b998cd6e9f6d4010ad8a2806a2855cf384a5329122, identical in C portable, C AVX2, Rust
+expansion.q_scale: 4 words, SHA-256 d11c0fe68bb60f7daec54dbf45bc12f618705f07bc4f212832e40c631484d8aa, identical in C portable, C AVX2, Rust
+expansion.lift_forward: 2048 words, SHA-256 004a91d17ab087a899afd69ac658789d97cab403b951f13559616face1daf981, identical in C portable, C AVX2, Rust
+expansion.lift_inverse: 2048 words, SHA-256 9facf07913fd936c552ba771c057c6c93fc40fd521eec33b25ece0dea9c18482, identical in C portable, C AVX2, Rust
+expansion.lift_scale: 4 words, SHA-256 556eb95da05db0671ad3ef3934bfbd439191046022a2ec6302be7f851cf61173, identical in C portable, C AVX2, Rust
+expansion.q64_wr: 512 words, SHA-256 215d40e50c8176fef4039d9668039f6d02beebdd064ac6ec53d47133f70f09cd, identical in C portable, C AVX2, Rust
+expansion.q64_wi: 512 words, SHA-256 7ec93ba0562bc75760cd5fe25fab5fa1e45860291aad50fde8789ceb1de673a2, identical in C portable, C AVX2, Rust
+expansion.q64_pr: 512 words, SHA-256 18f9d286172fde93f6f3fefc87b95360b0b6a08b461ff1801545050ab013574a, identical in C portable, C AVX2, Rust
+signing.x_SIN: 512 words, SHA-256 f3d4d7510827f3863e72f4fa912035a2b27df07b5a6a11abfd23e2aa46f91b1a, identical in C portable, C AVX2, Rust
+signing.slopes: 512 words, SHA-256 ce854447599560fa4ba41a8f11c3bc6df05d7676d86e6142b701ccdad337427c, identical in C portable, C AVX2, Rust
+mq.GM: 1024 words, SHA-256 bac53b4932735158205eb944fed85d4f8e3671c83064f4d572e8345e4c94e53f, identical in C portable, C AVX2, Rust
+mq.iGM: 1024 words, SHA-256 7e552cf6f697276743a61916edd137b9ec18bc6887e78e1fb3d4b739b0c1f507, identical in C portable, C AVX2, Rust
+mq2.GM: 1024 words, SHA-256 337cf515958c3e7f1547e539e5453135bb7feeabf7d81b4eaae9e1f29f9c62b3, identical in C portable, C AVX2, Rust
+mq2.iGM: 1024 words, SHA-256 dd9c529bcdaa959bd077c4f1f2b6f333d8acf1bfcdab51ccd7400b7100fe7bba, identical in C portable, C AVX2, Rust
+leaf.starts_512: 36 words, SHA-256 2115f67bf9d4f9971bd0d7121d3d7c10e35f589d1eaab687739d60f5c2678245, identical in C portable, C AVX2, Rust
+leaf.starts_1024: 36 words, SHA-256 519563e5f874ccc05b497230438a3394f95f8aaf07296dc4140a61076a7e589c, identical in C portable, C AVX2, Rust
+params.512: 3 words, SHA-256 8bee0427c57a5ea463db792403146d9dbf5657c0b485e759365d92d74f22a084, identical in C portable, C AVX2, Rust
+params.1024: 3 words, SHA-256 02edb7c8037fe3a92693f2d959b1aa982d0da75cc4f7d9621a918a30ddf7146f, identical in C portable, C AVX2, Rust
+C portable conversion.mq2_signed_to_int (p = 18433): equals f_p at 65536 of 65536 inputs; equals f_p on [-32766, 32765]: yes
+C AVX2 conversion.mq2_signed_to_int (p = 18433): equals f_p at 65535 of 65536 inputs, differs at [-32768]; equals f_p on [-32766, 32765]: yes
+Rust conversion.mq2_signed_to_int (p = 18433): equals f_p at 65536 of 65536 inputs; equals f_p on [-32766, 32765]: yes
+C portable conversion.mq_signed_to_int (p = 12289): equals f_p at 65536 of 65536 inputs; equals f_p on [-9216, 9216]: yes
+C AVX2 conversion.mq_signed_to_int (p = 12289): equals f_p at 65535 of 65536 inputs, differs at [-32768]; equals f_p on [-9216, 9216]: yes
+Rust conversion.mq_signed_to_int (p = 12289): equals f_p at 65536 of 65536 inputs; equals f_p on [-9216, 9216]: yes
+tables and conversion match
+== pornin_hash 2026-12-09T00:24:23+09:00
+16 of 16 keys: our stored hash of f and g equals Pornin's hashed_fg and SHAKE256(f || g)[0:40]
+== check_implementations 2026-12-09T00:24:32+09:00
+C portable: 16 expanded keys and 64 signatures matched Rust and the C fixtures
+10 signatures verified by independent hash, codec, polynomial and norm calculations
+Both degrees, context lengths 0/1/70/135/255, message lengths 0/135/136/137/273
+C accepted eight extra output-buffer bytes and preserved all eight in every case
+C AVX2: 16 expanded keys and 64 signatures matched Rust and the C fixtures
+Rust release tests passed: 26
+Rust transcript SHA-256: ddd71ced4d4440dee7defb1ba9ac6d305bff402a2d37c44d4870f5530373883f
+C portable: 16 expanded keys and 64 signatures matched Rust and the C fixtures
+10 signatures verified by independent hash, codec, polynomial and norm calculations
+Both degrees, context lengths 0/1/70/135/255, message lengths 0/135/136/137/273
+C accepted eight extra output-buffer bytes and preserved all eight in every case
+C AVX2: 16 expanded keys and 64 signatures matched Rust and the C fixtures
+Rust release tests passed: 26
+Rust transcript SHA-256: ddd71ced4d4440dee7defb1ba9ac6d305bff402a2d37c44d4870f5530373883f
+step 6 done 2026-12-09T00:25:00+09:00 clean=yes

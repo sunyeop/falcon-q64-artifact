@@ -1,0 +1,13 @@
+step 2 start 2026-12-09T00:15:37+09:00 commit 8a187794b2ece344ea66fd5917bc7af5cf5ec9ff clean=yes
+scalar expanded keys equal True pornin verified 1600
+ trace {'signatures': 1600, 'attempts': 1601, 'retried': 1, 'blocks': 19216, 'pairs': 1229824, 'draws': 2459648, 'equal_rows': 85, 'exhausted': 0, 'negative_centers': 1230105, 'max_abs_integer': 81, 'projected': 0}
+ forced {'signatures': 32, 'attempts': 64, 'retried': 32, 'blocks': 768, 'pairs': 49152, 'draws': 98304, 'equal_rows': 4, 'exhausted': 0, 'negative_centers': 48924, 'max_abs_integer': 71, 'projected': 0}
+ synthetic {'calls': 1512, 'draws': 3024, 'max_reserve': 12, 'exhausted': 1440}
+ deepest leaf function {'hybrid': 1, 'pornin': 0} ['jne    149a <x_ffsamp_expkey_fft_deepest+0x11a>']
+avx2 expanded keys equal True pornin verified 1600
+ trace {'signatures': 1600, 'attempts': 1601, 'retried': 1, 'blocks': 19216, 'pairs': 1229824, 'draws': 2459648, 'equal_rows': 85, 'exhausted': 0, 'negative_centers': 1230105, 'max_abs_integer': 81, 'projected': 0}
+ forced {'signatures': 32, 'attempts': 64, 'retried': 32, 'blocks': 768, 'pairs': 49152, 'draws': 98304, 'equal_rows': 4, 'exhausted': 0, 'negative_centers': 48924, 'max_abs_integer': 71, 'projected': 0}
+ synthetic {'calls': 1512, 'draws': 3024, 'max_reserve': 12, 'exhausted': 1440}
+ deepest leaf function {'hybrid': 1, 'pornin': 0} ['jne    1473 <x_ffsamp_expkey_fft_deepest+0x123>']
+step 2 passed
+step 2 done 2026-12-09T00:16:59+09:00 clean=yes

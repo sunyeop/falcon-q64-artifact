@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+# Rust and C build outputs
+target/
+implementation/c/build/
+# Lean build outputs
+lean/.build/
+lean/.lake/
+lean/build/
+*.olean
+*.ilean
+*.trace
+# Local manuscript copies
+/paper/

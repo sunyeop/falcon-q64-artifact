@@ -1,0 +1,183 @@
+{
+  "description": "Inputs shared by Table 1 and benchmarks/samplerz_fullbyte: the seven Falcon-512 and three Falcon-1024 fixture keys (degree, case index), the pinned comparator repositories and revisions (with the compiler flags of the portable profile in measure.py; the AVX2 profile replaces -march=x86-64 -fno-vectorize -fno-slp-vectorize by -march=x86-64-v3 and omits the -DFNDSA_*=0 definitions), the SHA-256 of the signing driver benchmarks/sign_only.c, and the SHA-256 of every key input: secret and public key, the re-encoding for De Almeida Braga et al., and our expanded key (field expanded).",
+  "keys": [
+    [
+      512,
+      0
+    ],
+    [
+      512,
+      1
+    ],
+    [
+      512,
+      2
+    ],
+    [
+      512,
+      3
+    ],
+    [
+      512,
+      4
+    ],
+    [
+      512,
+      5
+    ],
+    [
+      512,
+      6
+    ],
+    [
+      1024,
+      2
+    ],
+    [
+      1024,
+      6
+    ],
+    [
+      1024,
+      7
+    ]
+  ],
+  "upstream": {
+    "braga": {
+      "repository": "https://github.com/fixed-point-fndsa/fixed-point-c",
+      "revision": "ad1e5bf7714d53230ad457364db8a46a1b459c94",
+      "flags": [
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu11",
+        "-fno-strict-aliasing",
+        "-fPIC",
+        "-mtune=generic",
+        "-march=x86-64",
+        "-fno-vectorize",
+        "-fno-slp-vectorize",
+        "-DFALCON_FPR_MODE=2",
+        "-DFALCON_AVX2=0",
+        "-DNTRUGEN_AVX2=0"
+      ]
+    },
+    "pornin": {
+      "repository": "https://github.com/pornin/c-fn-dsa-fx32.64",
+      "revision": "10e9c031bce4705965305bb7e5923f8cd8e286e5",
+      "flags": [
+        "-O3",
+        "-DNDEBUG",
+        "-std=gnu11",
+        "-fno-strict-aliasing",
+        "-fPIC",
+        "-mtune=generic",
+        "-march=x86-64",
+        "-fno-vectorize",
+        "-fno-slp-vectorize",
+        "-DFNDSA_SSE2=0",
+        "-DFNDSA_AVX2=0",
+        "-DFNDSA_NEON=0",
+        "-DFNDSA_NEON_SHA3=0",
+        "-DFNDSA_UNALIGNED_16=0",
+        "-DFNDSA_UNALIGNED_64=0",
+        "-include",
+        "immintrin.h"
+      ]
+    }
+  },
+  "driver_sha256": {
+    "sign_only.c": "841a3ca4af01ef610c57178a80db3214b8e9bb913d0e1b2506f7d41dbfc58275"
+  },
+  "input_sha256": {
+    "case_512_00": {
+      "expanded": "cd75076e5799f9b1cd59776424c050bfd0a079c82094aa296528109168ded886",
+      "key": "561a4b5b32650b4e72ca21d78fa0e9589a86300bd072dbbe106f6ebc62f780ee",
+      "public": "ef80878d02a770d80bd77785cc5a35609b9272e4250108b4a0907abc99cb684e",
+      "braga_encodings": [
+        "d97c21922903c8a3962a655ba752de644e430b7d49c8672174735934f8f56508",
+        "e2767950dcacebbb258d86b5777d0a72078650262a2f9ea9eb7e1735b4bf9c71"
+      ]
+    },
+    "case_512_01": {
+      "expanded": "67f4393d62647bf5e51f3d81cd7c6a1eb373e76341cc7045eaa77e10d443dfc3",
+      "key": "4839b41b78e4af7f934c0b2fbdc3525e04307d474481f26952f4af1d2cd1a20a",
+      "public": "5ad40bcd07402ca22f14456b49704b20396cd8a3b9eec4b94a45f3e40e330a33",
+      "braga_encodings": [
+        "92426badbd1e273d62d26fc0d1b9c254d7ab66301fe1641171397c6e809dead0",
+        "5aaaf2615438b62e0075e202bd382a03dfc95b9011324c3639eb609afa020d40"
+      ]
+    },
+    "case_512_02": {
+      "expanded": "58b873cf9e85826e8c457dd27108510be9270e4d28ab6ea80c8ccefc00a2803c",
+      "key": "0c6ad50043fd251105cb258d5bf9ba5920a242bd20f78b9c60299da03dc0f4fb",
+      "public": "c6047f2a26bd13b431ed7bbdd51ea5962954ecf81c662e928bad9e4f05b27198",
+      "braga_encodings": [
+        "42703522b8890e53c960c6a180b955a699a426603febbbdfa32dcf432d9d75f8",
+        "ee33d0ebedc4f7b4480464678db65a727087bd237dea207c9b03dbf2ed8abae9"
+      ]
+    },
+    "case_512_03": {
+      "expanded": "4afb275f5133c9c08b94c2089e5729c0192fba693620110b1486b9067ca3b08a",
+      "key": "3aaae25ad38bf9873db8322a1b67a18435b3b9e1efdbbb564b65c42f258bdefd",
+      "public": "44c8db5064caeb7bc89ad193c609506291d423a3b25688bab8112967aec6b095",
+      "braga_encodings": [
+        "37358b7cb414328adad21f866eb6ec70ac6e36cb3d2a381868efe3a665e199b1",
+        "0f6c0561858c3ef070e81dcc46e6a9906aa1fdd128253d0fec09fd5749d86bd0"
+      ]
+    },
+    "case_512_04": {
+      "expanded": "583735110046bb179375152439ec3ee581120b958e3d00a902bb4277358e4819",
+      "key": "5a2b449a4c6914da7f031198e043eddb836243186158a1028f9052aa2a819f21",
+      "public": "b10b9659fafb40da5e14633f8cb04a041826999925c3852419b7727fb44b30b5",
+      "braga_encodings": [
+        "b0946cf9723ae90ef93ef89c9b67d2d59d2cc5acaea79ee6eff4fd0e102ef81f",
+        "8c2b0c66066ba4b2943b0a3decf71d2279f9b3c8c585a5a3277f4c1cbca27574"
+      ]
+    },
+    "case_512_05": {
+      "expanded": "b1daf5aa9a3bfba6e9fb51f60d5cb2abae92e0879917329bc429208cccd6b4b2",
+      "key": "d20d08a430f80dc27f13b300b467f524cf492615f7cf9284c8ed5aafb9c4d489",
+      "public": "004cdcf303d846fda2ff52dc0b641b018b69884df290d9219446308cb992fd2c",
+      "braga_encodings": [
+        "d6f779e1e2a210b989d7b8f96761764423a77d56b4ace142956cba8344fb0a3e",
+        "0c9a4076366749113566c3a758079ed240c8b562c4e7e912159bd290ec7b8de1"
+      ]
+    },
+    "case_512_06": {
+      "expanded": "a5d15e59df0dc3a24d3bb9d9ec01356bc6a83b64c8d3ab8c95190664af7289d6",
+      "key": "341e8d5fb5967d6fab3fdaddf9785a0e906f4b9eeb11c3f2ed1636a75a27c360",
+      "public": "095c293305cdf8403cecb2c9df10c6f774890c479938f7c8c0f2cca86015e71f",
+      "braga_encodings": [
+        "1a198f1db578832002dd53d4e14a2a6476e6822727d9863956f40fdab5805ea4",
+        "39ce7107226c5efaa27eb495eabe100bc889f830efe30f94588377bafc1e4786"
+      ]
+    },
+    "case_1024_02": {
+      "expanded": "ff12cf7902239d797b7c2995e4026a8b9a2ed5f540a3173e5a1384a915fc4b5a",
+      "key": "21fa9e91f4e4ac40564be37655cb74049465e8ef0f902e1132d6493995894f4f",
+      "public": "d6bd424cb838f70a45d69f0c7654cc66cb4c9cf3a84a65565415b539d6a1d73e",
+      "braga_encodings": [
+        "fc06e8c30aadefdeffd78609319581549019fb44f230930b62abd087b1c92838",
+        "f93cc423a3938dd2cc9b93bae6196bda81ce5a9f9be11ad78e7b3ec245ddfcc2"
+      ]
+    },
+    "case_1024_06": {
+      "expanded": "543d5197a1b03d7c928c7573aa2dc34cb757723bc84a38acb0d1aa28617286d7",
+      "key": "0a4f53ec871424afd4b7523066b3b30bf2d9c6bb3d62514a58f4d87b75a8bb1c",
+      "public": "c88b9549b4be7877dc0156cd352e95904506a75c68364223daa009a1475d35c6",
+      "braga_encodings": [
+        "a9ca923c45926502ac2419dbf5ba8af143af65a35a64492da22691b6e61db192",
+        "448e99223eae45c61970db1a3dab6fa665807edcd27c32e352918601ec22ee4e"
+      ]
+    },
+    "case_1024_07": {
+      "expanded": "281abd6153ef83d85233fe1b93ed1a2f152e6b7dcb6a6c01c7431bd25eb4a451",
+      "key": "bb6e245ef93f767388b20e812d42d574214196d85d4805db88f15b76595ec8e9",
+      "public": "6a43a528397c9cb7275784006bc330ff247c1255453146ef8d824a536adb47b2",
+      "braga_encodings": [
+        "69826d57ef9a9e6130602517e0ce6b922d6b154cbc9892709b19724dec791601",
+        "a7d6405b971e9e6c186ba04e2ed5e70e66c55c697e88a2e6a8a249ab64dd32bc"
+      ]
+    }
+  }
+}

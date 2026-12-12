@@ -1,0 +1,87 @@
+step 4 start 2026-12-09T00:18:25+09:00 commit 8a187794b2ece344ea66fd5917bc7af5cf5ec9ff clean=yes
+tests=200000000 equal_pairs=22303523 mismatches=0
+== fullbyte scalar 2026-12-09T00:18:26+09:00
+pass 1
+pass 2
+pass 3
+pass 4
+pass 5
+pass 6
+pass 7
+pass 8
+pass 9
+pass 10
+pass 11
+pass 12
+pass 13
+pass 14
+pass 15
+pass 16
+pass 17
+pass 18
+pass 19
+pass 20
+pass 21
+pass 22
+pass 23
+pass 24
+pass 25
+pass 26
+pass 27
+pass 28
+pass 29
+pass 30
+pass 31
+pass 32
+pass 33
+pass 34
+pass 35
+pass 36
+pass 37
+pass 38
+pass 39
+pass 40
+{"512": {"pornin": {"orig": 314.7, "full8": 353.7, "full8_u64": 352.4}, "braga": {"orig": 302.8, "full8": 324.0, "full8_u64": 320.1}}, "1024": {"pornin": {"orig": 648.8, "full8": 724.3, "full8_u64": 722.9}, "braga": {"orig": 634.5, "full8": 676.8, "full8_u64": 669.0}}}
+== fullbyte avx2 2026-12-09T00:20:19+09:00
+pass 1
+pass 2
+pass 3
+pass 4
+pass 5
+pass 6
+pass 7
+pass 8
+pass 9
+pass 10
+pass 11
+pass 12
+pass 13
+pass 14
+pass 15
+pass 16
+pass 17
+pass 18
+pass 19
+pass 20
+pass 21
+pass 22
+pass 23
+pass 24
+pass 25
+pass 26
+pass 27
+pass 28
+pass 29
+pass 30
+pass 31
+pass 32
+pass 33
+pass 34
+pass 35
+pass 36
+pass 37
+pass 38
+pass 39
+pass 40
+{"512": {"pornin": {"orig": 250.0, "full8": 284.8, "full8_u64": 283.6}, "braga": {"orig": 268.0, "full8": 290.8, "full8_u64": 284.9}}, "1024": {"pornin": {"orig": 511.7, "full8": 581.3, "full8_u64": 578.8}, "braga": {"orig": 564.6, "full8": 606.7, "full8_u64": 597.0}}}
+step 4 done 2026-12-09T00:22:06+09:00 clean=yes

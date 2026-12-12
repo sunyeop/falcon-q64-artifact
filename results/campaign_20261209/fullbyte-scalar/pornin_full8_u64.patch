@@ -1,0 +1,19 @@
+--- a/sign_sampler.c
++++ b/sign_sampler.c
+@@ -269,14 +269,8 @@
+ 	   integer, consuming only as many bytes as necessary. Since the PRNG
+ 	   is cryptographically strong, we leak no information from the
+ 	   conditional jumps below. */
+-	for (int i = 56; i >= 0; i -= 8) {
+-		unsigned w = prng_next_u8(&ss->pc);
+-		unsigned bz = (unsigned)(z >> i) & 0xFF;
+-		if (w != bz) {
+-			return w < bz;
+-		}
+-	}
+-	return 0;
++	uint64_t w = __builtin_bswap64(prng_next_u64(&ss->pc));
++	return (int)((((~w) & z) | ((~(w ^ z)) & (w - z))) >> 63);
+ }
+ 
+ /* see sign_inner.h */

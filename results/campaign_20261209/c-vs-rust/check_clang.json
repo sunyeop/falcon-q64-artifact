@@ -1,0 +1,61 @@
+{
+  "profiles": [
+    "C portable",
+    "C AVX2"
+  ],
+  "native_rust_tests": 26,
+  "sanitized_c_known_answers": false,
+  "transcript_sha256": "ddd71ced4d4440dee7defb1ba9ac6d305bff402a2d37c44d4870f5530373883f",
+  "comparisons": {
+    "C portable": {
+      "workspace_offsets": [
+        0,
+        1,
+        7,
+        15,
+        31
+      ],
+      "comparisons": {
+        "512": {
+          "expanded": 8,
+          "signatures": 32,
+          "expanded_keys_shake256": "4745f65dbe04918563ba417ddac96322ee9a491f972d41d0c0e023c364665530",
+          "signatures_shake256": "e8ec29bc182d2309beaa2188b5ae0d32849315591fe0165d87852b1f1f8b766d",
+          "tmp_size": 71696
+        },
+        "1024": {
+          "expanded": 8,
+          "signatures": 32,
+          "expanded_keys_shake256": "51e09ddee63b073f557522ba8e8bde65af408de080ff70818e50d9f56158a37a",
+          "signatures_shake256": "4aeea9bc987cc28e15cc1812998b89027ebf32328a5bbd26f986525b338be613",
+          "tmp_size": 143376
+        }
+      }
+    },
+    "C AVX2": {
+      "workspace_offsets": [
+        0,
+        1,
+        7,
+        15,
+        31
+      ],
+      "comparisons": {
+        "512": {
+          "expanded": 8,
+          "signatures": 32,
+          "expanded_keys_shake256": "4745f65dbe04918563ba417ddac96322ee9a491f972d41d0c0e023c364665530",
+          "signatures_shake256": "e8ec29bc182d2309beaa2188b5ae0d32849315591fe0165d87852b1f1f8b766d",
+          "tmp_size": 71696
+        },
+        "1024": {
+          "expanded": 8,
+          "signatures": 32,
+          "expanded_keys_shake256": "51e09ddee63b073f557522ba8e8bde65af408de080ff70818e50d9f56158a37a",
+          "signatures_shake256": "4aeea9bc987cc28e15cc1812998b89027ebf32328a5bbd26f986525b338be613",
+          "tmp_size": 143376
+        }
+      }
+    }
+  }
+}

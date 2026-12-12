@@ -1,0 +1,38 @@
+--- a/sign.c
++++ b/sign.c
+@@ -1857,13 +1857,9 @@
+ 	 * Anyway, the result is used for rejection sampling, so we can unpoison it.
+ 	 */
+ 	timecop_unpoison(&z, sizeof(z));
+-	i = 64;
+-	do {
+-		i -= 8;
+-		w = prng_get_u8(p) - ((uint32_t)(z >> i) & 0xFF);
+-	} while (!w && i > 0);
+-	print_debug(("\t\t\tw: %08x\n", (int)(w >> 31)));
+-	return (int)(w >> 31);
++	uint64_t wz = __builtin_bswap64(prng_get_u64(p));
++	(void)w;
++	return (int)((((~wz) & z) | ((~(wz ^ z)) & (wz - z))) >> 63);
+ }
+ 
+ /*
+--- a/sign_ref.c
++++ b/sign_ref.c
+@@ -1405,13 +1405,9 @@
+ 	 * Anyway, the result is used for rejection sampling, so we can unpoison it.
+ 	 */
+ 	timecop_unpoison(&z, sizeof(z));
+-	i = 64;
+-	do {
+-		i -= 8;
+-		w = prng_get_u8(p) - ((uint32_t)(z >> i) & 0xFF);
+-	} while (!w && i > 0);
+-	print_debug(("\t\t\tref_w: %08x\n", (int)(w >> 31)));
+-	return (int)(w >> 31);
++	uint64_t wz = __builtin_bswap64(prng_get_u64(p));
++	(void)w;
++	return (int)((((~wz) & z) | ((~(wz ^ z)) & (wz - z))) >> 63);
+ }
+ 
+ /*

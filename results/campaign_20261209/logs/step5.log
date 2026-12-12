@@ -1,0 +1,83 @@
+step 5 start 2026-12-09T00:22:06+09:00 commit 8a187794b2ece344ea66fd5917bc7af5cf5ec9ff clean=yes
+== gcc-0 sign: 8 report sites, 577495 reports
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:189) called from sign_from.constprop.0: 98304
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:207) called from sign_from.constprop.0: 98304
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:218) called from sign_from.constprop.0: 128
+   center_range         UninitCondition  sign_attempt (sign_direct.c:453) called from sign_from.constprop.0: 128
+   accept_retry         UninitCondition  sign_from.constprop.0 (sign_direct.c:518) called from main: 128
+   hash_to_point        UninitCondition  fndsa_hash_to_point (util.c:42) called from sign_attempt: 104998
+   hash_to_point        UninitCondition  fndsa_hash_to_point (util.c:43) called from sign_attempt: 177201
+   encoding             UninitValue      fndsa_comp_encode (codec.c:202) called from -: 98304
+== gcc-0 expand: 6 report sites, 144 reports
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:242) called from expand.constprop.0: 32
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:242) called from falcon_prepare_q64_tmp: 16
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:256) called from expand.constprop.0: 24
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:256) called from falcon_prepare_q64_tmp: 8
+   tree_admission       UninitCondition  q64_tree (selected-tree.c:156) called from falcon_prepare_q64: 32
+   open_admission       UninitCondition  falcon_signing_key_new (sign_direct.c:70) called from opens: 32
+== gcc-auto sign: 8 report sites, 577495 reports
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:189) called from sign_from.constprop.0: 98304
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:207) called from sign_from.constprop.0: 98304
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:218) called from sign_from.constprop.0: 128
+   center_range         UninitCondition  sign_attempt (sign_direct.c:453) called from sign_from.constprop.0: 128
+   accept_retry         UninitCondition  sign_from.constprop.0 (sign_direct.c:518) called from main: 128
+   hash_to_point        UninitCondition  fndsa_hash_to_point (util.c:42) called from sign_attempt: 104998
+   hash_to_point        UninitCondition  fndsa_hash_to_point (util.c:43) called from sign_attempt: 177201
+   encoding             UninitValue      fndsa_comp_encode (codec.c:202) called from walk: 98304
+== gcc-auto expand: 6 report sites, 144 reports
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:242) called from expand.constprop.0: 32
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:242) called from falcon_prepare_q64_tmp: 16
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:256) called from expand.constprop.0: 24
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:256) called from falcon_prepare_q64_tmp: 8
+   tree_admission       UninitCondition  q64_tree (selected-tree.c:156) called from falcon_prepare_q64: 32
+   open_admission       UninitCondition  falcon_signing_key_new (sign_direct.c:70) called from opens: 32
+== clang-18-0 sign: 7 report sites, 518141 reports
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:189) called from sign_from: 98304
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:207) called from sign_from: 216151
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:218) called from sign_from: 128
+   center_range         UninitCondition  sign_attempt (sign_direct.c:453) called from sign_from: 128
+   accept_retry         UninitCondition  sign_from (sign_direct.c:518) called from falcon_sign_tmp: 128
+   hash_to_point        UninitCondition  fndsa_hash_to_point (util.c:42) called from sign_attempt: 104998
+   encoding             UninitValue      fndsa_comp_encode (codec.c:202) called from -: 98304
+== clang-18-0 expand: 6 report sites, 144 reports
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:242) called from expand: 32
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:242) called from falcon_prepare_q64_tmp: 16
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:256) called from expand: 24
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:256) called from falcon_prepare_q64_tmp: 8
+   tree_admission       UninitCondition  q64_tree (selected-tree.c:156) called from falcon_prepare_q64: 32
+   open_admission       UninitCondition  falcon_signing_key_new (sign_direct.c:70) called from opens: 32
+== clang-18-auto sign: 7 report sites, 518141 reports
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:189) called from sign_from: 98304
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:207) called from sign_from: 216151
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:218) called from sign_from: 128
+   center_range         UninitCondition  sign_attempt (sign_direct.c:453) called from sign_from: 128
+   accept_retry         UninitCondition  sign_from (sign_direct.c:518) called from falcon_sign_tmp: 128
+   hash_to_point        UninitCondition  fndsa_hash_to_point (util.c:42) called from sign_attempt: 104998
+   encoding             UninitValue      fndsa_comp_encode (codec.c:202) called from -: 98304
+== clang-18-auto expand: 6 report sites, 144 reports
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:242) called from expand: 32
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:242) called from falcon_prepare_q64_tmp: 16
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:256) called from expand: 24
+   expansion_admission  UninitCondition  falcon_prepare_q64 (candidate_hybrid.c:256) called from falcon_prepare_q64_tmp: 8
+   tree_admission       UninitCondition  q64_tree (selected-tree.c:156) called from falcon_prepare_q64: 32
+   open_admission       UninitCondition  falcon_signing_key_new (sign_direct.c:70) called from opens: 32
+== gcc-0-retry sign: 8 report sites, 834707 reports
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:189) called from sign_from.constprop.0: 98304
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:207) called from sign_from.constprop.0: 98304
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:218) called from sign_from.constprop.0: 128
+   center_range         UninitCondition  sign_attempt (sign_direct.c:453) called from sign_from.constprop.0: 251
+   accept_retry         UninitCondition  sign_from.constprop.0 (sign_direct.c:518) called from main: 251
+   hash_to_point        UninitCondition  fndsa_hash_to_point (util.c:42) called from sign_attempt: 200632
+   hash_to_point        UninitCondition  fndsa_hash_to_point (util.c:43) called from sign_attempt: 338533
+   encoding             UninitValue      fndsa_comp_encode (codec.c:202) called from -: 98304
+== clang-18-auto-retry sign: 7 report sites, 613866 reports
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:189) called from sign_from: 98304
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:207) called from sign_from: 215996
+   encoding             UninitCondition  fndsa_comp_encode (codec.c:218) called from sign_from: 128
+   center_range         UninitCondition  sign_attempt (sign_direct.c:453) called from sign_from: 251
+   accept_retry         UninitCondition  sign_from (sign_direct.c:518) called from falcon_sign_tmp: 251
+   hash_to_point        UninitCondition  fndsa_hash_to_point (util.c:42) called from sign_attempt: 200632
+   encoding             UninitValue      fndsa_comp_encode (codec.c:202) called from -: 98304
+retry builds, signatures that differ from the normal builds: {'gcc-0-retry': 59, 'clang-18-auto-retry': 59}
+all report sites classified; required classes reached
+step 5 done 2026-12-09T00:22:51+09:00 clean=yes

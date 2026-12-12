@@ -1,0 +1,109 @@
+step 1 start 2026-12-09T00:13:47+09:00 commit 8a187794b2ece344ea66fd5917bc7af5cf5ec9ff
+== scalar sign 2026-12-09T00:13:47+09:00
+pass 1
+pass 2
+pass 3
+pass 4
+pass 5
+pass 6
+pass 7
+pass 8
+pass 9
+pass 10
+pass 11
+pass 12
+pass 13
+pass 14
+pass 15
+pass 16
+pass 17
+pass 18
+pass 19
+pass 20
+{"512": {"pornin": 316.7, "hybrid": 182.7, "ours": 169.1, "braga": 305.2}, "1024": {"pornin": 652.9, "hybrid": 393.6, "ours": 361.2, "braga": 639.5}}
+== scalar expand 2026-12-09T00:14:20+09:00
+series 1
+series 2
+series 3
+series 4
+series 5
+{"512": {"pornin": 168.2, "ours": 79.9, "braga": 208.7}, "1024": {"pornin": 357.3, "ours": 166.8, "braga": 454.2}}
+== avx2 sign 2026-12-09T00:14:35+09:00
+pass 1
+pass 2
+pass 3
+pass 4
+pass 5
+pass 6
+pass 7
+pass 8
+pass 9
+pass 10
+pass 11
+pass 12
+pass 13
+pass 14
+pass 15
+pass 16
+pass 17
+pass 18
+pass 19
+pass 20
+{"512": {"pornin": 251.3, "hybrid": 116.1, "ours": 105.1, "braga": 269.7, "ours_scalar_decoder": 113.1}, "1024": {"pornin": 514.4, "hybrid": 247.7, "ours": 222.1, "braga": 565.5, "ours_scalar_decoder": 238.0}}
+== avx2 expand 2026-12-09T00:15:11+09:00
+series 1
+series 2
+series 3
+series 4
+series 5
+{"512": {"pornin": 104.5, "ours": 57.1, "braga": 188.9}, "1024": {"pornin": 220.9, "ours": 119.0, "braga": 410.1}}
+== verify.py 2026-12-09T00:15:26+09:00
+== portable (-march=x86-64, no auto-vectorization or SIMD paths)
+   median us                          expand 512   sign 512  expand 1024  sign 1024
+   CRYPTO (De Almeida Braga et al.)       208.70     305.20       454.20     639.50
+   Pornin                                 168.20     316.70       357.30     652.90
+   Ours                                    79.90     169.10       166.80     361.20
+   reduction vs Pornin                    52.50%     46.61%       53.32%     44.68%
+   reduction vs CRYPTO                    61.72%     44.59%       63.28%     43.52%
+   controls (signing only, not Table 1 rows):
+   Pornin+SamplerZAC                                 182.70                  393.60
+== AVX2 (-march=x86-64-v3, auto-vectorization and SIMD paths)
+   median us                          expand 512   sign 512  expand 1024  sign 1024
+   CRYPTO (De Almeida Braga et al.)       188.90     269.70       410.10     565.50
+   Pornin                                 104.50     251.30       220.90     514.40
+   Ours                                    57.10     105.10       119.00     222.10
+   reduction vs Pornin                    45.36%     58.18%       46.13%     56.82%
+   reduction vs CRYPTO                    69.77%     61.03%       70.98%     60.73%
+   controls (signing only, not Table 1 rows):
+   Pornin+SamplerZAC                                 116.10                  247.70
+   Ours, scalar decoder (control)                    113.10                  238.00
+source commit 8a187794b2ece344ea66fd5917bc7af5cf5ec9ff (clean)
+rows complete; raw timings, counts, medians and pass or series medians match the summaries
+== decompose.py 2026-12-09T00:15:28+09:00
+== portable
+  n=512: P 316.70  H 182.70  O 169.10 us
+    leaf   +134.00 us  (+42.31 pp of P)  95% pass bootstrap [+133.70, +134.40] us
+    other   +13.60 us  ( +4.29 pp of P)  95% pass bootstrap [+13.40, +13.80] us
+    total  +147.60 us  (+46.61 pp of P)  95% pass bootstrap [+147.30, +148.00] us
+    per pass leaf: median +133.98, IQR [+133.45, +134.69], range [+129.85, +136.15], signs +20 / -0 / 0:0
+    per pass other: median +13.50, IQR [+13.25, +13.69], range [+12.70, +17.10], signs +20 / -0 / 0:0
+  n=1024: P 652.90  H 393.60  O 361.20 us
+    leaf   +259.30 us  (+39.72 pp of P)  95% pass bootstrap [+258.35, +260.30] us
+    other   +32.40 us  ( +4.96 pp of P)  95% pass bootstrap [+31.15, +33.80] us
+    total  +291.70 us  (+44.68 pp of P)  95% pass bootstrap [+290.90, +292.70] us
+    per pass leaf: median +259.98, IQR [+258.60, +261.00], range [+256.20, +267.35], signs +20 / -0 / 0:0
+    per pass other: median +32.15, IQR [+30.09, +34.06], range [+25.80, +36.65], signs +20 / -0 / 0:0
+== AVX2
+  n=512: P 251.30  H 116.10  O 105.10 us
+    leaf   +135.20 us  (+53.80 pp of P)  95% pass bootstrap [+134.80, +135.60] us
+    other   +11.00 us  ( +4.38 pp of P)  95% pass bootstrap [+10.90, +11.10] us
+    total  +146.20 us  (+58.18 pp of P)  95% pass bootstrap [+145.80, +146.60] us
+    per pass leaf: median +135.08, IQR [+134.58, +135.76], range [+133.50, +137.85], signs +20 / -0 / 0:0
+    per pass other: median +10.98, IQR [+10.85, +11.13], range [+10.75, +11.60], signs +20 / -0 / 0:0
+  n=1024: P 514.40  H 247.70  O 222.10 us
+    leaf   +266.70 us  (+51.85 pp of P)  95% pass bootstrap [+266.20, +267.30] us
+    other   +25.60 us  ( +4.98 pp of P)  95% pass bootstrap [+25.20, +26.20] us
+    total  +292.30 us  (+56.82 pp of P)  95% pass bootstrap [+291.70, +293.20] us
+    per pass leaf: median +266.43, IQR [+265.10, +267.46], range [+261.50, +271.20], signs +20 / -0 / 0:0
+    per pass other: median +25.75, IQR [+25.32, +27.16], range [+24.05, +29.95], signs +20 / -0 / 0:0
+step 1 done 2026-12-09T00:15:37+09:00

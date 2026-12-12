@@ -1,0 +1,70 @@
+step 3 start 2026-12-09T00:16:59+09:00 commit 8a187794b2ece344ea66fd5917bc7af5cf5ec9ff clean=yes
+== phases scalar 2026-12-09T00:16:59+09:00
+sign pass 1
+sign pass 2
+sign pass 3
+sign pass 4
+sign pass 5
+sign pass 6
+sign pass 7
+sign pass 8
+sign pass 9
+sign pass 10
+sign pass 11
+sign pass 12
+sign pass 13
+sign pass 14
+sign pass 15
+sign pass 16
+sign pass 17
+sign pass 18
+sign pass 19
+sign pass 20
+expand pass 1
+expand pass 2
+expand pass 3
+expand pass 4
+expand pass 5
+sign n=512 hybrid (means): U 187.98 I 192.71 A 191.59 us, I-U +4.73, I-A +1.12; S0 2.56, S1 6.13, S2 26.55, W 112.28, S6 40.31, S7 3.76
+sign n=512 ours (means): U 174.88 I 181.30 A 180.18 us, I-U +6.41, I-A +1.12; S0 2.72, S1 6.32, S2 26.88, W 99.92, S6 40.80, S7 3.54
+sign n=1024 hybrid (means): U 400.25 I 397.22 A 396.07 us, I-U -3.03, I-A +1.14; S0 2.61, S1 10.68, S2 55.85, W 235.71, S6 84.36, S7 6.85
+sign n=1024 ours (means): U 368.62 I 378.90 A 377.71 us, I-U +10.28, I-A +1.19; S0 3.01, S1 11.07, S2 56.08, W 211.84, S6 85.25, S7 10.46
+expand n=512 pornin (means): U 171.17 I 174.40 A 173.34 us, I-U +3.23, I-A +1.06; E0 4.08, E1 44.16, E2 50.92, E3 74.18
+expand n=512 ours (means): U 82.26 I 86.49 A 85.42 us, I-U +4.23, I-A +1.08; E0 4.59, E1 23.96, E2 32.06, E3 24.80
+expand n=1024 pornin (means): U 386.84 I 372.48 A 371.32 us, I-U -14.36, I-A +1.16; E0 6.08, E1 94.79, E2 107.77, E3 162.68
+expand n=1024 ours (means): U 171.88 I 176.14 A 174.99 us, I-U +4.26, I-A +1.15; E0 6.87, E1 47.68, E2 68.19, E3 52.24
+== phases avx2 2026-12-09T00:17:44+09:00
+sign pass 1
+sign pass 2
+sign pass 3
+sign pass 4
+sign pass 5
+sign pass 6
+sign pass 7
+sign pass 8
+sign pass 9
+sign pass 10
+sign pass 11
+sign pass 12
+sign pass 13
+sign pass 14
+sign pass 15
+sign pass 16
+sign pass 17
+sign pass 18
+sign pass 19
+sign pass 20
+expand pass 1
+expand pass 2
+expand pass 3
+expand pass 4
+expand pass 5
+sign n=512 hybrid (means): U 118.02 I 125.13 A 124.00 us, I-U +7.11, I-A +1.13; S0 2.44, S1 5.75, S2 6.09, W 98.14, S6 8.90, S7 2.68
+sign n=512 ours (means): U 107.23 I 113.46 A 112.35 us, I-U +6.23, I-A +1.12; S0 2.57, S1 5.80, S2 6.16, W 86.09, S6 9.03, S7 2.70
+sign n=1024 hybrid (means): U 255.68 I 258.02 A 256.91 us, I-U +2.34, I-A +1.12; S0 2.45, S1 10.01, S2 12.14, W 209.84, S6 17.78, S7 4.68
+sign n=1024 ours (means): U 230.17 I 237.20 A 236.00 us, I-U +7.02, I-A +1.19; S0 2.94, S1 10.36, S2 12.34, W 187.13, S6 18.47, S7 4.77
+expand n=512 pornin (means): U 108.60 I 109.09 A 108.03 us, I-U +0.49, I-A +1.06; E0 3.72, E1 10.27, E2 28.22, E3 65.82
+expand n=512 ours (means): U 57.39 I 60.09 A 59.04 us, I-U +2.71, I-A +1.06; E0 3.92, E1 9.65, E2 22.79, E3 22.68
+expand n=1024 pornin (means): U 224.12 I 228.64 A 227.59 us, I-U +4.52, I-A +1.05; E0 5.43, E1 21.11, E2 58.03, E3 143.03
+expand n=1024 ours (means): U 121.35 I 125.98 A 124.90 us, I-U +4.63, I-A +1.08; E0 5.89, E1 20.01, E2 49.61, E3 49.39
+step 3 done 2026-12-09T00:18:25+09:00 clean=yes

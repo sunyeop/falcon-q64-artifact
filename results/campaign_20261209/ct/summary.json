@@ -1,0 +1,1497 @@
+{
+  "rounds": 8,
+  "secret_inputs": {
+    "sign": "expanded key after its header byte; the 40 entropy bytes of each signature",
+    "expand": "encoded f, g and F of the secret key; the expanded key after its header byte when opened"
+  },
+  "allowed_classes": {
+    "sign": {
+      "accept_retry": "acceptance of an attempt: a rejected attempt is discarded and the next one uses a fresh salt and pseudorandom stream; the accepted attempt is public through its salt",
+      "center_range": "center range exception: signing fails, which is public",
+      "encoder_result": "result of encoding the accepted candidate and of the call, which the signature and the return value publish",
+      "encoding": "compressed encoding of s1, which the signature publishes",
+      "hash_to_point": "hashing the salt, which the signature publishes"
+    },
+    "expand": {
+      "expansion_admission": "admission of the secret key: the expansion of an invalid key fails, which is public",
+      "tree_admission": "range check of the Gram diagonal in q64_tree: a failure rejects the key",
+      "open_admission": "opening an expanded key: an invalid key is refused, which is public"
+    }
+  },
+  "allowed_kinds": {
+    "accept_retry": [
+      "UninitCondition"
+    ],
+    "center_range": [
+      "UninitCondition"
+    ],
+    "encoder_result": [
+      "UninitCondition"
+    ],
+    "encoding": [
+      "UninitCondition",
+      "UninitValue"
+    ],
+    "hash_to_point": [
+      "UninitCondition"
+    ],
+    "expansion_admission": [
+      "UninitCondition"
+    ],
+    "tree_admission": [
+      "UninitCondition"
+    ],
+    "open_admission": [
+      "UninitCondition"
+    ]
+  },
+  "required": {
+    "sign": [
+      "accept_retry",
+      "center_range",
+      "encoding",
+      "hash_to_point"
+    ],
+    "expand": [
+      "expansion_admission",
+      "open_admission"
+    ]
+  },
+  "builds": {
+    "gcc-0": {
+      "cc": "/usr/bin/gcc",
+      "simd": "0",
+      "cflags": "-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize",
+      "driver_flags": "-O2 -g -march=x86-64",
+      "sha256": {
+        "ct_expand": "b9b3f4b1a695ad1548a19ecab5548d512a82434a0587568471b963c4dcb8459f",
+        "ct_sign": "a5ebc98f9b08e02ea0d2e1306a8504d95c34b648ff7eef927d1627a5866e9cfe",
+        "direct_leaf_group.o": "51048ea48fcc80cec1ec6f30b5ba4f81b636478b0fca50168480f5c80f44d5b8",
+        "glue_make_seedbuf.o": "c07d6d8554d0e262061483c1ea01134316f54ff6ae80bdbe1bf1148da23b83cc",
+        "libfalcon_q64.a": "b9ce7eb1e53ff03c5e748a70668675be33711383e5c2ad20e8362369763f60a4",
+        "prepare.o": "2670c1930a0a121d814ab65cf8b7141612bcaf07f331ccd596526151f0538294",
+        "selected-tree.o": "b2ef1033facf251fe3846140a70b8c6034416d4ed74aa8f610952169c8543518",
+        "sign_direct_group.o": "313cc1418a9242ee0ff1bc68f23e019e5824486157f5039a82429471b8916dfd",
+        "spectrum.o": "ea05ec97a9c92af34710e112dc119c334ea497cca3aa1e1b5ad108d875090108",
+        "vendor_codec.o": "abeef7c4ade0aada7d4089d5a0441889e1b37faf805f86cbf1dee41951ca4aca",
+        "vendor_mq.o": "b5f51da2db3cf10de881110def53adc58478747e704f9950dc6aa7ac261bd778",
+        "vendor_sha3.o": "b55b5723b9247c3f4870a6adf734731552be5cb8ba3176312ec9d234b54f04dc",
+        "vendor_sign_mq2.o": "ebebf063f4eddb1ad362a8b0de7d737bfd6ea3ef02053aae693794ade079744a",
+        "vendor_sign_rx.o": "6c61547f191dcc81857ae0fece026578784b889f66487115a7febdc2c5e1e8ef",
+        "vendor_sign_xpoly.o": "ebeec3e8c1e947a8402c16bd1d2ac35230f089cfa569d2e09aa44e893a457a4b",
+        "vendor_sysrng.o": "4f4f36f373e56cc4723821917067761eed2c044540a8118f9cd1dbb91779f805",
+        "vendor_util.o": "0499a4a1fb00973802b6edf819f2813758007e0a5eb72ef3af46d1f40a655bc5",
+        "vendor_vrfy.o": "b0d0918a9bfdc44f3010c8b7242697781f0baa2301b4b77cc7e92467d9851392",
+        "workspace.o": "182476e80d7c1850de9c403a7cd1d6c93cfdde5c6865f22ffb7f7e63fa54ad16"
+      }
+    },
+    "gcc-auto": {
+      "cc": "/usr/bin/gcc",
+      "simd": "auto",
+      "cflags": "-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3",
+      "driver_flags": "-O2 -g -march=x86-64-v3",
+      "sha256": {
+        "ct_expand": "7d0448040a42a777a721d11d4d3d5f4deaa25a04c9749427ccfc12bc80c7fbd5",
+        "ct_sign": "89753e34a38e14872ecacd87090cae0dca9dd1e355d2b3f05cb860df031671d7",
+        "direct_leaf_group.o": "81a59a2d6bee4e1003429dbbc265f36117e972567673cf6b75273b85093abfe4",
+        "glue_make_seedbuf.o": "decfaa251814b5f44dcb98c4d5d97a4aae8e591cd519a5645e8b63636bf99b4f",
+        "libfalcon_q64.a": "3bb40fbf8bce9763cf047eb29479d4482e147340421337ef8c9df4b9ebac4b0c",
+        "prepare.o": "1ccf9d37002ec27b48989e07568e841f17295a338e5b39683a7b15e877c9354e",
+        "selected-tree.o": "dab44bac6de4f3c980ada350dc8e5254061d227f479f7fb48c55614fa8e4a86b",
+        "sign_direct_group.o": "59b906386e76d83480c1cb6f99cc58418c27efd4e65889c306d60552d18d90cb",
+        "spectrum.o": "5df7bf181689ed49cf8fcd42ea0a89715db56ef82398c7289ea0fcbcb8dcaa9f",
+        "vendor_codec.o": "5ca0c606de12e4dee26cf43c5aee07a457b73e160f739f1781a75e658fb69aa3",
+        "vendor_mq.o": "3acac7c6464eb4a528d78a44672ed53bec5e193ab84c38d91ca3c0fd167e027a",
+        "vendor_sha3.o": "54030fc969f4df6d5099180e10524dbed1cebe82392c3c8ccd42c224b4663b0e",
+        "vendor_sign_mq2.o": "de7c16e08b70721bbb15ba1f0d7259dfc93893cf48beb9f5d6ba6e4343ba1792",
+        "vendor_sign_rx.o": "7ea87a20d4dd9624e0c9d7491d795fa20f7b7f7ee7118a89713805f0265f59cc",
+        "vendor_sign_xpoly.o": "540c3dd7916fe592ef1f4e3375c97324f21941fdcdea5127d5f2bfa52f3ce04d",
+        "vendor_sysrng.o": "447aa794cb32cba957af90f58bf74ae58bec0a833e84ae012958ace2dfcdceb7",
+        "vendor_util.o": "ba1dfe3e0d076c737a413fc637d5477603612bac77ebe1362e0b81002b29e394",
+        "vendor_vrfy.o": "5b8c564e76612d7da8c020a8bfd2b288300f01f11bfe0ad03f62e804352cfde4",
+        "workspace.o": "8ccf986b1d418ef18a946a45165609919e0d826b3825ee495a567c802a861711"
+      }
+    },
+    "clang-18-0": {
+      "cc": "/usr/bin/clang-18",
+      "simd": "0",
+      "cflags": "-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize",
+      "driver_flags": "-O2 -g -march=x86-64",
+      "sha256": {
+        "ct_expand": "28fb4bbe28ce89259d369009b3dbe03df05659d970cf1a0fa95f239bbb36cc42",
+        "ct_sign": "2f35a0a742c5964997172a8128901af193fd53a36c88db100f01171bce70183c",
+        "direct_leaf_group.o": "2e7c44e4c7d506de18e826486fc815b236216986a80779ec35243153d48e295e",
+        "glue_make_seedbuf.o": "a7615044757c50a4a03b9e013871724c490d75f3a237a4bf3df71613f3de1c7f",
+        "libfalcon_q64.a": "f279e091a093243da06c0d232b6ef8fe7bc65a62b111111f17438d13fab355c5",
+        "prepare.o": "eb6dc6dc335cc47876ee531b48b1408dc643eabd940e155d59703d4c21189675",
+        "selected-tree.o": "6fcbf29404ec17ede1f27fc205ec94b087e6e8715b31f8d09fdae6c01b8e050d",
+        "sign_direct_group.o": "5f88b7699e8a21306f033e608ea12702f862d21e8fbbf920cddaac89d07bb790",
+        "spectrum.o": "da54a618084a6df6e8521b4a8bb92b06d10615776a9070fbefe475aa967c29d4",
+        "vendor_codec.o": "c5f216bd576cbbf1c6ce300048cb37f396bb1d4f7c3af7f2219596905db92b86",
+        "vendor_mq.o": "9f09f32f521c487e6d6a07705d98e22179622252de53f50d97fe38dd2455f46a",
+        "vendor_sha3.o": "f9689804a4a954da06d9c0d5b55991b0c13e02d10aa6ab80cc6615905640cbca",
+        "vendor_sign_mq2.o": "87d9cf9c93a1f4b55572f196e481cf4afcd3fe5a566b746f6c321c6b27c9b8f7",
+        "vendor_sign_rx.o": "a0a7e04129b9618e136fa473fabcb01892f338b726fd06c8ad6c554074c2c380",
+        "vendor_sign_xpoly.o": "049ca10ed78fa99f9ef1090145b024cafb35353eb25aeeb1c7009a0456de0c96",
+        "vendor_sysrng.o": "65c25dbcc035cc208142df723de05810224ad03bed13024d2c8957b209727da5",
+        "vendor_util.o": "7251916ecf932e753b9547db5ab9cfdd19ee7b63456876204ffe25d3afe380bb",
+        "vendor_vrfy.o": "5721eae8e77d295599424f62d60eec75dea0342ea57442f00e8a78e67bd9af95",
+        "workspace.o": "4aadaa41c815da421bdf311ebb54ed3318fbbad5f58e6d05b5c35d3da3934937"
+      }
+    },
+    "clang-18-auto": {
+      "cc": "/usr/bin/clang-18",
+      "simd": "auto",
+      "cflags": "-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3",
+      "driver_flags": "-O2 -g -march=x86-64-v3",
+      "sha256": {
+        "ct_expand": "da28ccd2d1f96076f5fc26d6a4dac890a7c807778d67c2669dcd656df140859a",
+        "ct_sign": "5152dc1fec421efb20226f714ea0fe436cebb50d698e618b7e5f6a4a2d634762",
+        "direct_leaf_group.o": "f0db160e348851570b71e6a0ddd78c31b1d12ddbd649277d61da1a920256d10a",
+        "glue_make_seedbuf.o": "58ef6fa7273ea28b101652680764fc03996a27761f85b83d105c36185034f701",
+        "libfalcon_q64.a": "d633a2eb1992a252690dc286ced9d0ace0f992b29d530dbb91b707aecb031ed3",
+        "prepare.o": "ca5f9737c8de58ac1a3ceab29253cb685a65b82fb610a6829aa3c6813b9c5166",
+        "selected-tree.o": "e23afeb40207c82d3dbb8f93c60a0fd95d6569029d8212c28efbaaa460a3bf79",
+        "sign_direct_group.o": "9088830d0ee779fe99202fc8bb85b840e15779ed9287ad07de0f70e628074b29",
+        "spectrum.o": "1fbdecbe5a684cda10c7b37a66ea6848ae476ad1e6f4a58fd25a595b099e901a",
+        "vendor_codec.o": "f0bfddd02a4ae301b374caf66264639d266fabcfffda3ec8ab340fe6af00736c",
+        "vendor_mq.o": "a6408f578b6979296ceaf17d38114f15d16688ffd43a940883e04387b8a991b4",
+        "vendor_sha3.o": "b2b6c4c979e9d1ffcadb3089f878d5c513e76ad8095432e5609f8dda359aff80",
+        "vendor_sign_mq2.o": "b6655788ec6f0f674960ddd3c1dd7ef17b46f2db8a5403701362d53d21a38b77",
+        "vendor_sign_rx.o": "b448934104061f1b44b3be8c934769aa6183abda48d0f93011c39473d9624c8d",
+        "vendor_sign_xpoly.o": "ac2222133227f5e825c9023d4a62880ba350d72d805ce0fbe1fa01ffa27e7847",
+        "vendor_sysrng.o": "65c25dbcc035cc208142df723de05810224ad03bed13024d2c8957b209727da5",
+        "vendor_util.o": "28899d1506aed17c50235512afece1bda30b34d116a6303b5521dd8c9fad5978",
+        "vendor_vrfy.o": "cf8c14c6bab6660aa2dfdb8b85174d972b609dc3be8be96dd6c7177b82ecc8c7",
+        "workspace.o": "77d3cd39996737fb16633964c634d41d9646225fb18a53e0fe9f1c44722c173d"
+      }
+    },
+    "gcc-0-retry": {
+      "cc": "/usr/bin/gcc",
+      "simd": "0",
+      "cflags": "-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize",
+      "driver_flags": "-O2 -g -march=x86-64",
+      "sha256": {
+        "ct_expand": "d4619bc68c2d8bf072870bf63542b5fccf2ada94ba46fccc8e66926c8d322a0b",
+        "ct_sign": "2a4524105950b134267afe49dfcf55f32541c776b5c0532425591f794af68b89",
+        "direct_leaf_group.o": "12d3e622b435e6ce86105e9211dbff9d0699f78b41f27e2741ee288b7d2408da",
+        "glue_make_seedbuf.o": "05b3b16cd32e56b840f56c357bc6e9028d64d9700ec56d2e3c291c716206ac4e",
+        "libfalcon_q64.a": "28f7408367e288292fcdd36de5c52b8a658b6286c1e1946b28871f483758cf53",
+        "prepare.o": "db6f0e95619ef7b79cf9f4e05bf4c74325de6f563657f79f0fb47f9c16808523",
+        "selected-tree.o": "09eda38f8483448277d319c745e1e5c92cb82979fcc077f42e8debbe36d75f68",
+        "sign_direct_group.o": "8434a4693bd112e0ea736dc2cbe6afef8838f0e4bc8255ddf58e872c6fd76e3f",
+        "spectrum.o": "7eb86b291d3f6390a1a7c405fc38deaab000ae03a236ed175812b5703101b093",
+        "vendor_codec.o": "055a101c647ede1472a1748f840ca23bd4e6ce32d5b889b8b5ac335c6e263784",
+        "vendor_mq.o": "316f035fd77604b8c01864d791dab9c41cdac607633978ff478d61c2e1bd637e",
+        "vendor_sha3.o": "728a19dfd87c23efe2557c5e5de8f9e105f6329f3a39b75f5084b439e0a13083",
+        "vendor_sign_mq2.o": "8a8232ad46681c7b003629d11fb8290c77ab0db051104fcd4a9c961abf65238a",
+        "vendor_sign_rx.o": "d6b643e00fc119f6e2422af78d3dcba974571908449e5ef6feff453b43fab8e3",
+        "vendor_sign_xpoly.o": "338cd66c189e357097ed1cd26bc93b20cfd47ef800663dbef3ba47662e12b5ea",
+        "vendor_sysrng.o": "6b835238d9cb1f4dfb697c4e840f6e8cd70f6ad2d2a1ba26d19ed436db09d905",
+        "vendor_util.o": "af2c86770be261ff19f5bfe87e10098b2f12fb72f38b19650c1af03b851d9441",
+        "vendor_vrfy.o": "8ab12ce7bf5169d2eec318f2825fab315d45c1e92ba84e672285468869f8f05f",
+        "workspace.o": "ac6aaa8758b3661c69b3b4483f118ff9ca22baca981ba622933dfa82f79fc082"
+      }
+    },
+    "clang-18-auto-retry": {
+      "cc": "/usr/bin/clang-18",
+      "simd": "auto",
+      "cflags": "-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3",
+      "driver_flags": "-O2 -g -march=x86-64-v3",
+      "sha256": {
+        "ct_expand": "fa48803ab3420deda86c54cf31ac64a8523bceec52f36f59a59cd236579d7c5f",
+        "ct_sign": "79bb7dd8742177ca99286029f17a7e9999e68300a8b9e473f0e0521ef48072b7",
+        "direct_leaf_group.o": "ae499f0dbe5f2b54e67803cb91a63733305cf4457b01f81b7e401c47e9754b0d",
+        "glue_make_seedbuf.o": "2cc91778379722f23046f774b3ef0125d0857a082c8aae90b8fb1cbc174448b0",
+        "libfalcon_q64.a": "63720589927836219c0b99a66f3cbc10951e90b6fb1372e31d4f9f995bfe7528",
+        "prepare.o": "58474e3815cd5c6487779ea423938783f5bc269e0e44ee9aee6ede7d570d53ab",
+        "selected-tree.o": "578d62646762c6c8022e53a698906e4c4da91930c719587f8109b44d485d3b85",
+        "sign_direct_group.o": "d6ebb67d848e4bf1856067a8a571b1d1a2bbe82e93383d15e5da3449aa5c7ca3",
+        "spectrum.o": "2fe12a6343beb6576dbb6fc3ae5e2c474d25ebaf6f107a9fa3b2050662e86a63",
+        "vendor_codec.o": "0143f5a2cb5fd26526647c046caa891610b238e399c31374a74a5110707f9cb3",
+        "vendor_mq.o": "2c64f8532f9c3d37df106166a720a4b783a4f3d8b8c9764866087b9e147317ee",
+        "vendor_sha3.o": "ff68b6c3beee9e42b2faa9c459e9bb401e808a95770efba478548bb4016c4f0d",
+        "vendor_sign_mq2.o": "6305c89f9e2846d632e005b7cb4898361cb2dfb9e5e0f810fb180415b142a724",
+        "vendor_sign_rx.o": "a8e5a1bf447e9b957c4e7317985988c51bee9f6da2e2ca464acf645cbfc45fe4",
+        "vendor_sign_xpoly.o": "1254b7f7ae87f075d78464bb590728ebfccc9fb810687180985173a129267157",
+        "vendor_sysrng.o": "65aef2850736bba355e6cff09cc51a1c96a018728deac94e924ec0f2107c216b",
+        "vendor_util.o": "1afdbd752d25c2578303ccbcc444b53797627a68c5aa369f675a5600d0a62ce8",
+        "vendor_vrfy.o": "848ef85531138927705c72ae6bac106af753ac23c763de4841f7f1e659040252",
+        "workspace.o": "635b3fd17789a5befda46a41895554dc51dd13f8954ae058d01880347ed00f29"
+      }
+    }
+  },
+  "traces": {
+    "gcc-0 sign": {
+      "sites": [
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 189,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from.constprop.0",
+          "cls": "encoding",
+          "reports": 98304
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 207,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from.constprop.0",
+          "cls": "encoding",
+          "reports": 98304
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 218,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from.constprop.0",
+          "cls": "encoding",
+          "reports": 128
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 453,
+          "function": "sign_attempt",
+          "caller": "sign_from.constprop.0",
+          "cls": "center_range",
+          "reports": 128
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 518,
+          "function": "sign_from.constprop.0",
+          "caller": "main",
+          "cls": "accept_retry",
+          "reports": 128
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "util.c",
+          "line": 42,
+          "function": "fndsa_hash_to_point",
+          "caller": "sign_attempt",
+          "cls": "hash_to_point",
+          "reports": 104998
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "util.c",
+          "line": 43,
+          "function": "fndsa_hash_to_point",
+          "caller": "sign_attempt",
+          "cls": "hash_to_point",
+          "reports": 177201
+        },
+        {
+          "kind": "UninitValue",
+          "file": "codec.c",
+          "line": 202,
+          "function": "fndsa_comp_encode",
+          "caller": "-",
+          "cls": "encoding",
+          "reports": 98304
+        }
+      ],
+      "missing": [],
+      "xml_sha256": "58c4b9438b45ef380a6cae2d4166f253fc5e39613558d54f15c9e13ee660d597"
+    },
+    "gcc-0 expand": {
+      "sites": [
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 242,
+          "function": "falcon_prepare_q64",
+          "caller": "expand.constprop.0",
+          "cls": "expansion_admission",
+          "reports": 32
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 242,
+          "function": "falcon_prepare_q64",
+          "caller": "falcon_prepare_q64_tmp",
+          "cls": "expansion_admission",
+          "reports": 16
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 256,
+          "function": "falcon_prepare_q64",
+          "caller": "expand.constprop.0",
+          "cls": "expansion_admission",
+          "reports": 24
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 256,
+          "function": "falcon_prepare_q64",
+          "caller": "falcon_prepare_q64_tmp",
+          "cls": "expansion_admission",
+          "reports": 8
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "selected-tree.c",
+          "line": 156,
+          "function": "q64_tree",
+          "caller": "falcon_prepare_q64",
+          "cls": "tree_admission",
+          "reports": 32
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 70,
+          "function": "falcon_signing_key_new",
+          "caller": "opens",
+          "cls": "open_admission",
+          "reports": 32
+        }
+      ],
+      "missing": [],
+      "xml_sha256": "4754424290c0d94bbb1b2991d4319a67452fe3187f90c88caf7f78ab8bf5d4ae"
+    },
+    "gcc-auto sign": {
+      "sites": [
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 189,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from.constprop.0",
+          "cls": "encoding",
+          "reports": 98304
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 207,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from.constprop.0",
+          "cls": "encoding",
+          "reports": 98304
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 218,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from.constprop.0",
+          "cls": "encoding",
+          "reports": 128
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 453,
+          "function": "sign_attempt",
+          "caller": "sign_from.constprop.0",
+          "cls": "center_range",
+          "reports": 128
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 518,
+          "function": "sign_from.constprop.0",
+          "caller": "main",
+          "cls": "accept_retry",
+          "reports": 128
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "util.c",
+          "line": 42,
+          "function": "fndsa_hash_to_point",
+          "caller": "sign_attempt",
+          "cls": "hash_to_point",
+          "reports": 104998
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "util.c",
+          "line": 43,
+          "function": "fndsa_hash_to_point",
+          "caller": "sign_attempt",
+          "cls": "hash_to_point",
+          "reports": 177201
+        },
+        {
+          "kind": "UninitValue",
+          "file": "codec.c",
+          "line": 202,
+          "function": "fndsa_comp_encode",
+          "caller": "walk",
+          "cls": "encoding",
+          "reports": 98304
+        }
+      ],
+      "missing": [],
+      "xml_sha256": "fd8e116024a399dbe4cc77dcb7eb79013717a3d0999cc40cfaa4ae0810294847"
+    },
+    "gcc-auto expand": {
+      "sites": [
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 242,
+          "function": "falcon_prepare_q64",
+          "caller": "expand.constprop.0",
+          "cls": "expansion_admission",
+          "reports": 32
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 242,
+          "function": "falcon_prepare_q64",
+          "caller": "falcon_prepare_q64_tmp",
+          "cls": "expansion_admission",
+          "reports": 16
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 256,
+          "function": "falcon_prepare_q64",
+          "caller": "expand.constprop.0",
+          "cls": "expansion_admission",
+          "reports": 24
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 256,
+          "function": "falcon_prepare_q64",
+          "caller": "falcon_prepare_q64_tmp",
+          "cls": "expansion_admission",
+          "reports": 8
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "selected-tree.c",
+          "line": 156,
+          "function": "q64_tree",
+          "caller": "falcon_prepare_q64",
+          "cls": "tree_admission",
+          "reports": 32
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 70,
+          "function": "falcon_signing_key_new",
+          "caller": "opens",
+          "cls": "open_admission",
+          "reports": 32
+        }
+      ],
+      "missing": [],
+      "xml_sha256": "ce44a966cf2fcca8c38680f500b894a06cce4a57470cb3d6f859f995a46e0bba"
+    },
+    "clang-18-0 sign": {
+      "sites": [
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 189,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from",
+          "cls": "encoding",
+          "reports": 98304
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 207,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from",
+          "cls": "encoding",
+          "reports": 216151
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 218,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from",
+          "cls": "encoding",
+          "reports": 128
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 453,
+          "function": "sign_attempt",
+          "caller": "sign_from",
+          "cls": "center_range",
+          "reports": 128
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 518,
+          "function": "sign_from",
+          "caller": "falcon_sign_tmp",
+          "cls": "accept_retry",
+          "reports": 128
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "util.c",
+          "line": 42,
+          "function": "fndsa_hash_to_point",
+          "caller": "sign_attempt",
+          "cls": "hash_to_point",
+          "reports": 104998
+        },
+        {
+          "kind": "UninitValue",
+          "file": "codec.c",
+          "line": 202,
+          "function": "fndsa_comp_encode",
+          "caller": "-",
+          "cls": "encoding",
+          "reports": 98304
+        }
+      ],
+      "missing": [],
+      "xml_sha256": "8cc04e8cecaa80c2ccfd067917300654a28f0aed2e39d501987274a9f9ffceed"
+    },
+    "clang-18-0 expand": {
+      "sites": [
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 242,
+          "function": "falcon_prepare_q64",
+          "caller": "expand",
+          "cls": "expansion_admission",
+          "reports": 32
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 242,
+          "function": "falcon_prepare_q64",
+          "caller": "falcon_prepare_q64_tmp",
+          "cls": "expansion_admission",
+          "reports": 16
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 256,
+          "function": "falcon_prepare_q64",
+          "caller": "expand",
+          "cls": "expansion_admission",
+          "reports": 24
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 256,
+          "function": "falcon_prepare_q64",
+          "caller": "falcon_prepare_q64_tmp",
+          "cls": "expansion_admission",
+          "reports": 8
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "selected-tree.c",
+          "line": 156,
+          "function": "q64_tree",
+          "caller": "falcon_prepare_q64",
+          "cls": "tree_admission",
+          "reports": 32
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 70,
+          "function": "falcon_signing_key_new",
+          "caller": "opens",
+          "cls": "open_admission",
+          "reports": 32
+        }
+      ],
+      "missing": [],
+      "xml_sha256": "48d8b063bbc472ffb6f6e2fa293ca2fd7d0e0199191b5996d7b3b849035db46b"
+    },
+    "clang-18-auto sign": {
+      "sites": [
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 189,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from",
+          "cls": "encoding",
+          "reports": 98304
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 207,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from",
+          "cls": "encoding",
+          "reports": 216151
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 218,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from",
+          "cls": "encoding",
+          "reports": 128
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 453,
+          "function": "sign_attempt",
+          "caller": "sign_from",
+          "cls": "center_range",
+          "reports": 128
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 518,
+          "function": "sign_from",
+          "caller": "falcon_sign_tmp",
+          "cls": "accept_retry",
+          "reports": 128
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "util.c",
+          "line": 42,
+          "function": "fndsa_hash_to_point",
+          "caller": "sign_attempt",
+          "cls": "hash_to_point",
+          "reports": 104998
+        },
+        {
+          "kind": "UninitValue",
+          "file": "codec.c",
+          "line": 202,
+          "function": "fndsa_comp_encode",
+          "caller": "-",
+          "cls": "encoding",
+          "reports": 98304
+        }
+      ],
+      "missing": [],
+      "xml_sha256": "739e0d99fa6e6f3d594da8e0de6f30bf28b07f9e4b99e894cba2c4ea25a7635a"
+    },
+    "clang-18-auto expand": {
+      "sites": [
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 242,
+          "function": "falcon_prepare_q64",
+          "caller": "expand",
+          "cls": "expansion_admission",
+          "reports": 32
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 242,
+          "function": "falcon_prepare_q64",
+          "caller": "falcon_prepare_q64_tmp",
+          "cls": "expansion_admission",
+          "reports": 16
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 256,
+          "function": "falcon_prepare_q64",
+          "caller": "expand",
+          "cls": "expansion_admission",
+          "reports": 24
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "candidate_hybrid.c",
+          "line": 256,
+          "function": "falcon_prepare_q64",
+          "caller": "falcon_prepare_q64_tmp",
+          "cls": "expansion_admission",
+          "reports": 8
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "selected-tree.c",
+          "line": 156,
+          "function": "q64_tree",
+          "caller": "falcon_prepare_q64",
+          "cls": "tree_admission",
+          "reports": 32
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 70,
+          "function": "falcon_signing_key_new",
+          "caller": "opens",
+          "cls": "open_admission",
+          "reports": 32
+        }
+      ],
+      "missing": [],
+      "xml_sha256": "a627ab6edd7715b209de8177dfce9996c2e11aaab5194d57e1ba506cc43c3880"
+    },
+    "gcc-0-retry sign": {
+      "sites": [
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 189,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from.constprop.0",
+          "cls": "encoding",
+          "reports": 98304
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 207,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from.constprop.0",
+          "cls": "encoding",
+          "reports": 98304
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 218,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from.constprop.0",
+          "cls": "encoding",
+          "reports": 128
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 453,
+          "function": "sign_attempt",
+          "caller": "sign_from.constprop.0",
+          "cls": "center_range",
+          "reports": 251
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 518,
+          "function": "sign_from.constprop.0",
+          "caller": "main",
+          "cls": "accept_retry",
+          "reports": 251
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "util.c",
+          "line": 42,
+          "function": "fndsa_hash_to_point",
+          "caller": "sign_attempt",
+          "cls": "hash_to_point",
+          "reports": 200632
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "util.c",
+          "line": 43,
+          "function": "fndsa_hash_to_point",
+          "caller": "sign_attempt",
+          "cls": "hash_to_point",
+          "reports": 338533
+        },
+        {
+          "kind": "UninitValue",
+          "file": "codec.c",
+          "line": 202,
+          "function": "fndsa_comp_encode",
+          "caller": "-",
+          "cls": "encoding",
+          "reports": 98304
+        }
+      ],
+      "missing": [],
+      "xml_sha256": "5b78d8079163aa25fd247c2637e41f2ad4c96ba8242ed087307a243ea01d1861"
+    },
+    "clang-18-auto-retry sign": {
+      "sites": [
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 189,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from",
+          "cls": "encoding",
+          "reports": 98304
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 207,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from",
+          "cls": "encoding",
+          "reports": 215996
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "codec.c",
+          "line": 218,
+          "function": "fndsa_comp_encode",
+          "caller": "sign_from",
+          "cls": "encoding",
+          "reports": 128
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 453,
+          "function": "sign_attempt",
+          "caller": "sign_from",
+          "cls": "center_range",
+          "reports": 251
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "sign_direct.c",
+          "line": 518,
+          "function": "sign_from",
+          "caller": "falcon_sign_tmp",
+          "cls": "accept_retry",
+          "reports": 251
+        },
+        {
+          "kind": "UninitCondition",
+          "file": "util.c",
+          "line": 42,
+          "function": "fndsa_hash_to_point",
+          "caller": "sign_attempt",
+          "cls": "hash_to_point",
+          "reports": 200632
+        },
+        {
+          "kind": "UninitValue",
+          "file": "codec.c",
+          "line": 202,
+          "function": "fndsa_comp_encode",
+          "caller": "-",
+          "cls": "encoding",
+          "reports": 98304
+        }
+      ],
+      "missing": [],
+      "xml_sha256": "1738d9e71f49438884b7d96f77fa4a959bc3f36b2b0c3db67f7fbe3750373634"
+    }
+  },
+  "signatures_sha256": {
+    "gcc-0": "37f27eee7f67ad114d13c7ab8f660ce77a4839143d66542301edc98e8a4a7f52",
+    "gcc-auto": "37f27eee7f67ad114d13c7ab8f660ce77a4839143d66542301edc98e8a4a7f52",
+    "clang-18-0": "37f27eee7f67ad114d13c7ab8f660ce77a4839143d66542301edc98e8a4a7f52",
+    "clang-18-auto": "37f27eee7f67ad114d13c7ab8f660ce77a4839143d66542301edc98e8a4a7f52",
+    "gcc-0-retry": "e5c5b2a3ec023cf7d657847e0a4fa9addd0e0020716cc483245cb0c4a6bccaa5",
+    "clang-18-auto-retry": "e5c5b2a3ec023cf7d657847e0a4fa9addd0e0020716cc483245cb0c4a6bccaa5"
+  },
+  "expanded_sha256": {
+    "gcc-0": "2f59a276c09855decb6c6ec72acea7aaf1225e6475796d5be3bd5cd0bb75aea5",
+    "gcc-auto": "2f59a276c09855decb6c6ec72acea7aaf1225e6475796d5be3bd5cd0bb75aea5",
+    "clang-18-0": "2f59a276c09855decb6c6ec72acea7aaf1225e6475796d5be3bd5cd0bb75aea5",
+    "clang-18-auto": "2f59a276c09855decb6c6ec72acea7aaf1225e6475796d5be3bd5cd0bb75aea5"
+  },
+  "retry_signatures_changed": {
+    "gcc-0-retry": 59,
+    "clang-18-auto-retry": 59
+  },
+  "failures": [],
+  "manifest": {
+    "source": {
+      "commit": "8a187794b2ece344ea66fd5917bc7af5cf5ec9ff",
+      "clean": true,
+      "tree": {
+        "implementation/rust": "cb515a741ee88731e8ad25c7717f159c31ff2445",
+        "lean": "e213cb9e2adc8bdc0ecc7c1c8c9ce953461aaef3",
+        "implementation/c": "25ef2813db8224b3770e8be0cd0f5dd36d3fc701",
+        "benchmarks": "06ebb5ebe603dc1e9141be0b2a167c60ee0ab938"
+      }
+    },
+    "input_sha256": {
+      "implementation/c/Makefile": "928f9c3b7259bbab22e7ca569bc608dd9eaff03b5dd3451b25c45152aea13f44",
+      "implementation/c/glue/make_seedbuf.c": "39ba8f4bdb789437b6df6d3c23c21f96077511d58f0eb5780769c6bf89030692",
+      "implementation/c/include/falcon_q64.h": "dde751699ec675d6846dd1fe39f267c149d299cb3dfac43191a896b5d20effc7",
+      "implementation/c/src/candidate.h": "dfd009b2d3a5f67c71d7ee063c1fcd415deb342e9a615386cc190aab0b9c55e2",
+      "implementation/c/src/candidate_hybrid.c": "a21b36ec8f1f60e4d03d29ce6943bb879c2cd5f860c26ae0bf41179dcf4d0f5c",
+      "implementation/c/src/direct_leaf.h": "274c4f6087967393151f58fea99382ac241dd6a4bf0e86a49bb661e38b004e5a",
+      "implementation/c/src/direct_leaf_group.c": "9dbe92982a025e7e7e435ef3950496a9d4578871df9a148c1e29aef545d7e313",
+      "implementation/c/src/fast_pair.h": "e69862478eae5bd00fe2531538e9ece8e2a61d130bb4b062b7986e7736b40810",
+      "implementation/c/src/gram_ntt.c": "79504838f97ab4712fdce958f8b7d8e8d24e9570b6a080991fc5132501382c24",
+      "implementation/c/src/gram_ntt_avx2.h": "fb63a339dba8853ca5b9ba338125e9d087ea8e9fe0a863cb533dbb7c6beb74ca",
+      "implementation/c/src/lifted_tables.h": "4049e81e23c74b552080482159f618771b3b867ed049b1c404fc29694959080f",
+      "implementation/c/src/newton_root.h": "ed234665650c2f0e3e9532fc9f44d56535364a20bb5bdc1d7669a2c5a1d7f536",
+      "implementation/c/src/ntt_tables.h": "9a4bfbb66042e496c024af742bb52cc067fce7994e9412d3b019109eca1f26f2",
+      "implementation/c/src/params.h": "447167328eff41a32322f9b68909a2a9ae6e6f90efaf58a164cca60f0f8c814d",
+      "implementation/c/src/platform.h": "72c6f2d7d28152db6e1f51ab5bad3d60350fa246281e9c78b4dc7ef4e93049d0",
+      "implementation/c/src/prepare.c": "935b9a9d8a7feacf451dcc020174f731371a3c5d9cd33c79ee0ea5bfd2cb2551",
+      "implementation/c/src/prepare.h": "966b4f30cfb700795f87e0e3c5e8e0e2efbbd8921a5eedebb3db3c1627d36152",
+      "implementation/c/src/selected-tree.c": "59b1166fa2b8191e253a0b363949774bae0568a5be0229e81c0e2c637e262da2",
+      "implementation/c/src/selfadj_tail.h": "72b30eb42061d978f5fb3e32029bf945e63c2fe8ef24bdd8cef44fda2a6ca65a",
+      "implementation/c/src/sign.h": "26fa3676ad47e4202602e17bb2810460d3777404d80067012ef90f27bbd4f0fd",
+      "implementation/c/src/sign_direct.c": "64214cfc11a89681afbc44a13d460b4753184654d8ec1b92ed000f96b5838401",
+      "implementation/c/src/sign_direct_group.c": "9f3fb8f51bcdba6f93ee39e1ef56f0f9eb08dc5aec8a1c446bd4adfb47f58ba0",
+      "implementation/c/src/spectrum.c": "3db2f0601c63e1545f213e80a2ac62587ce83b42907d269ae50b58e73f81e5c2",
+      "implementation/c/src/tables.h": "235b189f310513add79c73aacd6631212b58c2f4ba3a7b2c41654672743b3392",
+      "implementation/c/src/wide.h": "7d072b3f1b483c43e18f4fea1d4c75e8bca2695f8c3adeded2b44d89c2c261fc",
+      "implementation/c/src/workspace.c": "294ac6e15bc0807ac220d8ccd8191112a9866ad038e7123befb6c17a9f5b6778",
+      "implementation/c/test/attempt.c": "d7f2f1ca7de404c0ae3cb4826f7c0ee9d27f25332d61b9e24974331901a4605e",
+      "implementation/c/test/erase.c": "50a41e0195bc28b5190b87510165350b0c462e21c30ac7632286a229742371ea",
+      "implementation/c/test/expected-direct.txt": "6a823105ab841e815f69f4adb978ad2c00d43374d9b8a035139cc5284773235d",
+      "implementation/c/test/selfadj_dump.c": "f8e718de2f39d58345e3b227d33080b490f6e09eba52a6f3e3f183a9d745a132",
+      "implementation/c/test/selftest.c": "0abe99c8903dade1ec4e007ce8c4a9b868c19325204c3d2c09655ff84cd64059",
+      "implementation/c/test/table_dump.c": "57031dac8c2361db985decd151698cb6a5b440563367eaf0ef25b094fd241757",
+      "implementation/c/vendor/c-fn-dsa/LICENSE": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e",
+      "implementation/c/vendor/c-fn-dsa/codec.c": "15b0b052c838effe1d08f46a67f6a41410962195708617c196feddbdf7e00ec9",
+      "implementation/c/vendor/c-fn-dsa/fndsa.h": "585d33607b3da79ccbd98d8ebc6d193a358febbdf9e5bcee23d19f1521328cda",
+      "implementation/c/vendor/c-fn-dsa/inner.h": "e0ec990a99edd4f33df48f626b7f625c17123e4de7f317eb0a6dbd35dd2f50e7",
+      "implementation/c/vendor/c-fn-dsa/mq.c": "a35d8ca6c07970690ea39545310c0f4ebf48d41ba46b2a3798ba35a41061e6a5",
+      "implementation/c/vendor/c-fn-dsa/sha3.c": "a6a21c599f031414ecf98c558058b83c9e7dbf2a979b4b55242c4cdcf8fdfdf3",
+      "implementation/c/vendor/c-fn-dsa/sign_inner.h": "f79d992f3b682db2e8e4c418e5a192013cdcca572ee0b9800c3ba36f02bd9b11",
+      "implementation/c/vendor/c-fn-dsa/sign_mq2.c": "0909b6a4f623493503a0f97fae9e7ecd3801dbe64d983c86e2edab0fca345555",
+      "implementation/c/vendor/c-fn-dsa/sign_rx.c": "87408c8bd609be113f13162b9360fc0cd06e4b1e649d9c7c659154737cf41162",
+      "implementation/c/vendor/c-fn-dsa/sign_xpoly.c": "e92ccf64bcd0eb41536a12f3acdc33b3f9faf5434e652ed71e4198b1d84cfdb6",
+      "implementation/c/vendor/c-fn-dsa/sysrng.c": "663d943595102660f0c98ec3fef37d3b7825f162cd8a9218cf9df8317cb38bd1",
+      "implementation/c/vendor/c-fn-dsa/util.c": "ddc788ad629c4d2fdad828adc26617a21f1170dcaa4375dc2080ff1923cec4e7",
+      "implementation/c/vendor/c-fn-dsa/vrfy.c": "f9ff5fb947abb68d4c545576b6b928dafc63877465c9430d5a3db5ca2a2562bf",
+      "implementation/keys/case_1024_00/key_1024.bin": "bc9d18439f4e2bfee058687b4c2ed14c3a1cbcbd43d8186a3b3c96d71ba9614a",
+      "implementation/keys/case_1024_00/public_1024.bin": "7cdb090fd11293a1a9eb60566ceae96679dcc3b6707316d19eaea7a6dff2fe41",
+      "implementation/keys/case_1024_01/key_1024.bin": "280f36e8724505719ab1ecc4b9f6b844da3c33d663ff31d260a78fc432229f60",
+      "implementation/keys/case_1024_01/public_1024.bin": "2e709407a1ee925d8f4629a3681eefb4aa1dc412903c07070293ec5ec2351c2c",
+      "implementation/keys/case_1024_02/key_1024.bin": "21fa9e91f4e4ac40564be37655cb74049465e8ef0f902e1132d6493995894f4f",
+      "implementation/keys/case_1024_02/public_1024.bin": "d6bd424cb838f70a45d69f0c7654cc66cb4c9cf3a84a65565415b539d6a1d73e",
+      "implementation/keys/case_1024_03/key_1024.bin": "854361c22c96197d77bcb6c81e90965665595d028a1f7a5e6acf422d73c1edf5",
+      "implementation/keys/case_1024_03/public_1024.bin": "96b9a48acc40e18aaa0b4ef12490ea205227c7b32968e3bb743259f60bf4e497",
+      "implementation/keys/case_1024_04/key_1024.bin": "4ece1f92fca0caaaaa4fdf1914556f0cacab99982796849b60fa64b38fdc7bed",
+      "implementation/keys/case_1024_04/public_1024.bin": "538e15ebaa84ea85d5e6138445f70594c2f96525a792c24a8a049bb4158b2353",
+      "implementation/keys/case_1024_05/key_1024.bin": "51199a4facea48d27ed811c8c4c277832325c5e3e9152c09387f2003d37a3e15",
+      "implementation/keys/case_1024_05/public_1024.bin": "03c18f1fb99f4f1dc8e9aa313fee0874311e9ed0aee1d0e024fafc9d94940d97",
+      "implementation/keys/case_1024_06/key_1024.bin": "0a4f53ec871424afd4b7523066b3b30bf2d9c6bb3d62514a58f4d87b75a8bb1c",
+      "implementation/keys/case_1024_06/public_1024.bin": "c88b9549b4be7877dc0156cd352e95904506a75c68364223daa009a1475d35c6",
+      "implementation/keys/case_1024_07/key_1024.bin": "bb6e245ef93f767388b20e812d42d574214196d85d4805db88f15b76595ec8e9",
+      "implementation/keys/case_1024_07/public_1024.bin": "6a43a528397c9cb7275784006bc330ff247c1255453146ef8d824a536adb47b2",
+      "implementation/keys/case_512_00/key_512.bin": "561a4b5b32650b4e72ca21d78fa0e9589a86300bd072dbbe106f6ebc62f780ee",
+      "implementation/keys/case_512_00/public_512.bin": "ef80878d02a770d80bd77785cc5a35609b9272e4250108b4a0907abc99cb684e",
+      "implementation/keys/case_512_01/key_512.bin": "4839b41b78e4af7f934c0b2fbdc3525e04307d474481f26952f4af1d2cd1a20a",
+      "implementation/keys/case_512_01/public_512.bin": "5ad40bcd07402ca22f14456b49704b20396cd8a3b9eec4b94a45f3e40e330a33",
+      "implementation/keys/case_512_02/key_512.bin": "0c6ad50043fd251105cb258d5bf9ba5920a242bd20f78b9c60299da03dc0f4fb",
+      "implementation/keys/case_512_02/public_512.bin": "c6047f2a26bd13b431ed7bbdd51ea5962954ecf81c662e928bad9e4f05b27198",
+      "implementation/keys/case_512_03/key_512.bin": "3aaae25ad38bf9873db8322a1b67a18435b3b9e1efdbbb564b65c42f258bdefd",
+      "implementation/keys/case_512_03/public_512.bin": "44c8db5064caeb7bc89ad193c609506291d423a3b25688bab8112967aec6b095",
+      "implementation/keys/case_512_04/key_512.bin": "5a2b449a4c6914da7f031198e043eddb836243186158a1028f9052aa2a819f21",
+      "implementation/keys/case_512_04/public_512.bin": "b10b9659fafb40da5e14633f8cb04a041826999925c3852419b7727fb44b30b5",
+      "implementation/keys/case_512_05/key_512.bin": "d20d08a430f80dc27f13b300b467f524cf492615f7cf9284c8ed5aafb9c4d489",
+      "implementation/keys/case_512_05/public_512.bin": "004cdcf303d846fda2ff52dc0b641b018b69884df290d9219446308cb992fd2c",
+      "implementation/keys/case_512_06/key_512.bin": "341e8d5fb5967d6fab3fdaddf9785a0e906f4b9eeb11c3f2ed1636a75a27c360",
+      "implementation/keys/case_512_06/public_512.bin": "095c293305cdf8403cecb2c9df10c6f774890c479938f7c8c0f2cca86015e71f",
+      "implementation/keys/case_512_07/key_512.bin": "f0094abaa97dc4319da181c6bf9473ca53ea6bd2ccff01442e4f6263f1c7e47b",
+      "implementation/keys/case_512_07/public_512.bin": "00d21dd02736285fc877e82045854a0ff4126e72019e3ee58fe1ce4eccb5f88a",
+      "benchmarks/README.md": "22786252186ef69c4199738aef1660865f04fad95481dfad6eccd1d61e2f8191",
+      "benchmarks/ct/README.md": "43c5c737189d71d0c325c1e469d2d01d4ea39bf804b99d336bd1f11cbdb6f839",
+      "benchmarks/ct/ct.py": "fc160303b896da3bb09282ffdd0598834554bda1c1672bfe897834d761aae30b",
+      "benchmarks/ct/ct.sh": "3a642b919246afa148d2bdb2fbe4bb33b3383424565d1b3713bd64ed5540555c",
+      "benchmarks/ct/ct_expand.c": "ac45d698942b0e15027d31304f5b4fe72012233ad688a4d73a39241423f61669",
+      "benchmarks/ct/ct_sign.c": "0239b2827c82ef9dcfcbdd636e01b47e1bd8a52e317bfa3f17e3198ca088b60c",
+      "benchmarks/phases/README.md": "a3d2d3a511a4b2c5ba8d8dedf29e29e73aab1bf2602d18ee118bd602e65d39f8",
+      "benchmarks/phases/phase.h": "4601c83711b217c3a50b61c24c1f680a1593983ae74e2c253b63c31c5bb496b4",
+      "benchmarks/phases/phase_expand.c": "3414e8a9191b668b43d1fbfccad42e6585744a70b6eeb01624e309bfe5069dc7",
+      "benchmarks/phases/phase_patch.py": "368a75428a77acc2b56fa4e4482ba880e2efa8dcef41257de0b32638c4f1d989",
+      "benchmarks/phases/phase_sign.c": "f13c371fd7bdf89ada1e6d840cce6976652c20fe2a0ee8a0376fed1527ceaf22",
+      "benchmarks/phases/phases.py": "28447442242e138e94ec0b261d0a00b956a56864bbedc5e659c58544c50d94f5",
+      "benchmarks/samplerz_fullbyte/README.md": "c39769b30d864881c4b65f1b815337e9b7022e6bd2214db6a442116b68429199",
+      "benchmarks/samplerz_fullbyte/cmp_test.c": "e0194851dc2cd46aeabf6e2219facf1253df3963cb8992a5704b23a30396fc62",
+      "benchmarks/samplerz_fullbyte/patches/braga_full8.patch": "d7706c18c830972b60c06dc5b7e517ab54a973a7aa30dc2a6ecbec5ee37ef9ff",
+      "benchmarks/samplerz_fullbyte/patches/braga_full8_u64.patch": "07a3b06ac72fc2afaf0906b4459f3f4e9df822639126d37c1c6f9e61d86ffb94",
+      "benchmarks/samplerz_fullbyte/patches/pornin_full8.patch": "807e1b240d735e7bc585f4092f6355023ec0646d65e1e423928cfab8f6fdd786",
+      "benchmarks/samplerz_fullbyte/patches/pornin_full8_u64.patch": "9af133b64ee0e7357dc054b66a61819e139e09b517c3e38958ff5861e292fe2e",
+      "benchmarks/samplerz_fullbyte/run.py": "30f0e6070d706d3c6362d35fc9a9020080e02e40b5465cacc7a76111b767acdf",
+      "benchmarks/samplerz_fullbyte/run.sh": "f22756c6f9beed78f78e03710e327f92942a3f942695ca2e9c91fd3d740b6f18",
+      "benchmarks/sign_only.c": "841a3ca4af01ef610c57178a80db3214b8e9bb913d0e1b2506f7d41dbfc58275",
+      "benchmarks/table1/README.md": "41b055a3d6d135f6c525679cfc98585b913db4f58d79017a88a74a0481b30f58",
+      "benchmarks/table1/braga_api.c": "3b374733f1b00dc37921724630f85d79807ead02616653653bce1abd74cc2bd2",
+      "benchmarks/table1/clock_api.c": "d027239a14eba63c1b7d19a49197ef349894754af9aedc9a4a5998565332cf09",
+      "benchmarks/table1/comparators.py": "f19ab6e5c16bace64694dcc0eb1f28b36e924c7204f5cfc297fdf5cbb8705828",
+      "benchmarks/table1/decompose.py": "8616f98e1a0c4f103da5fee1eefd4d5bd30f5f407f091c841a14d0f2ac7a4356",
+      "benchmarks/table1/expand.py": "4046d683c6396c9d7091a39c72eaf014feb557a771821b4a7e24821f5723c3c3",
+      "benchmarks/table1/hybrid_check.py": "28eabbb50c3377c125b8c3adcf6af7c38d7aaa6f09e59d0a08bdcae80317ce95",
+      "benchmarks/table1/hybrid_diag.c": "685847573e11203952d9b5657922b9e51c43d6c62e6ecc0af60020cefcce71cd",
+      "benchmarks/table1/inputs.json": "a3d95b174ebb417e98fc0c9a0e7a7f10100dcfb8d45d1817cb2796af1adeff3e",
+      "benchmarks/table1/keys.py": "b487a6d578ab9622c5d38cd6fb1b67cf7dc6051a70bca32dc678a3af2e50ed5d",
+      "benchmarks/table1/measure.py": "5c2df8fb8e0d6de1d655d190f9d18785ca8e729004e064eb7997232b4dd25589",
+      "benchmarks/table1/pornin_api.c": "f76b4d8235cb0363b74a599931e7aabc8ced0adba00957fb67b96ff07af9a976",
+      "benchmarks/table1/pornin_samplerzac.py": "894990b94f2bf36cba734817783031b4062aea4432623541cefa11c744c01336",
+      "benchmarks/table1/run.sh": "edad198bdc8e3ac58d0538735827974d1a93a3fc110c14ea6273feb269aba289",
+      "benchmarks/table1/samplerzac_model.py": "2e1374aed580096e2705609dd704c9abb920e6659e755a7400bbb0ba4e014d56",
+      "benchmarks/table1/verify.py": "85d361ee38f4731ec5c680d2199d698167d8b840db9a4231aa6bab15ee3c1c51"
+    },
+    "upstream": {
+      "braga": "ad1e5bf7714d53230ad457364db8a46a1b459c94",
+      "pornin": "10e9c031bce4705965305bb7e5923f8cd8e286e5"
+    },
+    "tools": {
+      "cc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+      "cc_path": "/usr/bin/gcc",
+      "cc_sha256": "1b99826121ae6682a634e5efe09bd3e3df58ce58e0b28f849114ab5b89139c26",
+      "ld": "GNU ld (GNU Binutils for Ubuntu) 2.42",
+      "ld_path": "/usr/bin/ld",
+      "ld_sha256": "53573e462af34c7f18048f8f497cc1c8ce586ce398148f40e222d33b58459abb",
+      "libc": "ldd (Ubuntu GLIBC 2.39-0ubuntu8.9) 2.39",
+      "make": "GNU Make 4.3",
+      "ar": "GNU ar (GNU Binutils for Ubuntu) 2.42",
+      "tar": "tar (GNU tar) 1.35",
+      "git": "git version 2.43.0",
+      "python": "3.12.3",
+      "valgrind": "valgrind-3.22.0"
+    },
+    "host": {
+      "kernel": "6.18.58.1-microsoft-standard-WSL2",
+      "machine": "x86_64",
+      "processor": "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz",
+      "microcode": "0xffffffff",
+      "hypervisor": true,
+      "wsl": true,
+      "governors": [],
+      "no_turbo": null,
+      "affinity": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "commands": [
+      {
+        "argv": [
+          "make",
+          "-j4",
+          "-C",
+          "/tmp/falcon-ct-hn7u8kiq/ours/implementation/c",
+          "CC=/usr/bin/gcc",
+          "SIMD=0",
+          "BUILD=results/campaign_20261209/ct/gcc-0",
+          "CFLAGS=-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize",
+          "results/campaign_20261209/ct/gcc-0/libfalcon_q64.a"
+        ],
+        "cwd": "<checkout>",
+        "executed": [
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c src/workspace.c -o results/campaign_20261209/ct/gcc-0/workspace.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c src/spectrum.c -o results/campaign_20261209/ct/gcc-0/spectrum.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c src/selected-tree.c -o results/campaign_20261209/ct/gcc-0/selected-tree.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c src/sign_direct_group.c -o results/campaign_20261209/ct/gcc-0/sign_direct_group.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c src/direct_leaf_group.c -o results/campaign_20261209/ct/gcc-0/direct_leaf_group.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c src/prepare.c -o results/campaign_20261209/ct/gcc-0/prepare.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/codec.c -o results/campaign_20261209/ct/gcc-0/vendor_codec.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/mq.c -o results/campaign_20261209/ct/gcc-0/vendor_mq.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/sha3.c -o results/campaign_20261209/ct/gcc-0/vendor_sha3.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/sign_mq2.c -o results/campaign_20261209/ct/gcc-0/vendor_sign_mq2.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/sign_rx.c -o results/campaign_20261209/ct/gcc-0/vendor_sign_rx.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/sign_xpoly.c -o results/campaign_20261209/ct/gcc-0/vendor_sign_xpoly.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/util.c -o results/campaign_20261209/ct/gcc-0/vendor_util.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/vrfy.c -o results/campaign_20261209/ct/gcc-0/vendor_vrfy.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/sysrng.c -o results/campaign_20261209/ct/gcc-0/vendor_sysrng.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c glue/make_seedbuf.c -o results/campaign_20261209/ct/gcc-0/glue_make_seedbuf.o",
+          "rm -f results/campaign_20261209/ct/gcc-0/libfalcon_q64.a.tmp",
+          "ar rcs results/campaign_20261209/ct/gcc-0/libfalcon_q64.a.tmp results/campaign_20261209/ct/gcc-0/workspace.o results/campaign_20261209/ct/gcc-0/spectrum.o results/campaign_20261209/ct/gcc-0/selected-tree.o results/campaign_20261209/ct/gcc-0/sign_direct_group.o results/campaign_20261209/ct/gcc-0/direct_leaf_group.o results/campaign_20261209/ct/gcc-0/prepare.o results/campaign_20261209/ct/gcc-0/vendor_codec.o results/campaign_20261209/ct/gcc-0/vendor_mq.o results/campaign_20261209/ct/gcc-0/vendor_sha3.o results/campaign_20261209/ct/gcc-0/vendor_sign_mq2.o results/campaign_20261209/ct/gcc-0/vendor_sign_rx.o results/campaign_20261209/ct/gcc-0/vendor_sign_xpoly.o results/campaign_20261209/ct/gcc-0/vendor_util.o results/campaign_20261209/ct/gcc-0/vendor_vrfy.o results/campaign_20261209/ct/gcc-0/vendor_sysrng.o results/campaign_20261209/ct/gcc-0/glue_make_seedbuf.o",
+          "mv results/campaign_20261209/ct/gcc-0/libfalcon_q64.a.tmp results/campaign_20261209/ct/gcc-0/libfalcon_q64.a"
+        ]
+      },
+      {
+        "argv": [
+          "/usr/bin/gcc",
+          "-O2",
+          "-g",
+          "-march=x86-64",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/include",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/vendor/c-fn-dsa",
+          "<checkout>/benchmarks/ct/ct_sign.c",
+          "results/campaign_20261209/ct/gcc-0/libfalcon_q64.a",
+          "-lm",
+          "-o",
+          "results/campaign_20261209/ct/gcc-0/ct_sign"
+        ],
+        "cwd": "<checkout>"
+      },
+      {
+        "argv": [
+          "/usr/bin/gcc",
+          "-O2",
+          "-g",
+          "-march=x86-64",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/include",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/vendor/c-fn-dsa",
+          "<checkout>/benchmarks/ct/ct_expand.c",
+          "results/campaign_20261209/ct/gcc-0/libfalcon_q64.a",
+          "-lm",
+          "-o",
+          "results/campaign_20261209/ct/gcc-0/ct_expand"
+        ],
+        "cwd": "<checkout>"
+      },
+      {
+        "argv": [
+          "make",
+          "-j4",
+          "-C",
+          "/tmp/falcon-ct-hn7u8kiq/ours/implementation/c",
+          "CC=/usr/bin/gcc",
+          "SIMD=auto",
+          "BUILD=results/campaign_20261209/ct/gcc-auto",
+          "CFLAGS=-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3",
+          "results/campaign_20261209/ct/gcc-auto/libfalcon_q64.a"
+        ],
+        "cwd": "<checkout>",
+        "executed": [
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/workspace.c -o results/campaign_20261209/ct/gcc-auto/workspace.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/spectrum.c -o results/campaign_20261209/ct/gcc-auto/spectrum.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/selected-tree.c -o results/campaign_20261209/ct/gcc-auto/selected-tree.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/sign_direct_group.c -o results/campaign_20261209/ct/gcc-auto/sign_direct_group.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/direct_leaf_group.c -o results/campaign_20261209/ct/gcc-auto/direct_leaf_group.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/prepare.c -o results/campaign_20261209/ct/gcc-auto/prepare.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/codec.c -o results/campaign_20261209/ct/gcc-auto/vendor_codec.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/mq.c -o results/campaign_20261209/ct/gcc-auto/vendor_mq.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/sha3.c -o results/campaign_20261209/ct/gcc-auto/vendor_sha3.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/sign_mq2.c -o results/campaign_20261209/ct/gcc-auto/vendor_sign_mq2.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/sign_rx.c -o results/campaign_20261209/ct/gcc-auto/vendor_sign_rx.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/sign_xpoly.c -o results/campaign_20261209/ct/gcc-auto/vendor_sign_xpoly.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/util.c -o results/campaign_20261209/ct/gcc-auto/vendor_util.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/vrfy.c -o results/campaign_20261209/ct/gcc-auto/vendor_vrfy.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/sysrng.c -o results/campaign_20261209/ct/gcc-auto/vendor_sysrng.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c glue/make_seedbuf.c -o results/campaign_20261209/ct/gcc-auto/glue_make_seedbuf.o",
+          "rm -f results/campaign_20261209/ct/gcc-auto/libfalcon_q64.a.tmp",
+          "ar rcs results/campaign_20261209/ct/gcc-auto/libfalcon_q64.a.tmp results/campaign_20261209/ct/gcc-auto/workspace.o results/campaign_20261209/ct/gcc-auto/spectrum.o results/campaign_20261209/ct/gcc-auto/selected-tree.o results/campaign_20261209/ct/gcc-auto/sign_direct_group.o results/campaign_20261209/ct/gcc-auto/direct_leaf_group.o results/campaign_20261209/ct/gcc-auto/prepare.o results/campaign_20261209/ct/gcc-auto/vendor_codec.o results/campaign_20261209/ct/gcc-auto/vendor_mq.o results/campaign_20261209/ct/gcc-auto/vendor_sha3.o results/campaign_20261209/ct/gcc-auto/vendor_sign_mq2.o results/campaign_20261209/ct/gcc-auto/vendor_sign_rx.o results/campaign_20261209/ct/gcc-auto/vendor_sign_xpoly.o results/campaign_20261209/ct/gcc-auto/vendor_util.o results/campaign_20261209/ct/gcc-auto/vendor_vrfy.o results/campaign_20261209/ct/gcc-auto/vendor_sysrng.o results/campaign_20261209/ct/gcc-auto/glue_make_seedbuf.o",
+          "mv results/campaign_20261209/ct/gcc-auto/libfalcon_q64.a.tmp results/campaign_20261209/ct/gcc-auto/libfalcon_q64.a"
+        ]
+      },
+      {
+        "argv": [
+          "/usr/bin/gcc",
+          "-O2",
+          "-g",
+          "-march=x86-64-v3",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/include",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/vendor/c-fn-dsa",
+          "<checkout>/benchmarks/ct/ct_sign.c",
+          "results/campaign_20261209/ct/gcc-auto/libfalcon_q64.a",
+          "-lm",
+          "-o",
+          "results/campaign_20261209/ct/gcc-auto/ct_sign"
+        ],
+        "cwd": "<checkout>"
+      },
+      {
+        "argv": [
+          "/usr/bin/gcc",
+          "-O2",
+          "-g",
+          "-march=x86-64-v3",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/include",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/vendor/c-fn-dsa",
+          "<checkout>/benchmarks/ct/ct_expand.c",
+          "results/campaign_20261209/ct/gcc-auto/libfalcon_q64.a",
+          "-lm",
+          "-o",
+          "results/campaign_20261209/ct/gcc-auto/ct_expand"
+        ],
+        "cwd": "<checkout>"
+      },
+      {
+        "argv": [
+          "make",
+          "-j4",
+          "-C",
+          "/tmp/falcon-ct-hn7u8kiq/ours/implementation/c",
+          "CC=/usr/bin/clang-18",
+          "SIMD=0",
+          "BUILD=results/campaign_20261209/ct/clang-18-0",
+          "CFLAGS=-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize",
+          "results/campaign_20261209/ct/clang-18-0/libfalcon_q64.a"
+        ],
+        "cwd": "<checkout>",
+        "executed": [
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c src/workspace.c -o results/campaign_20261209/ct/clang-18-0/workspace.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c src/spectrum.c -o results/campaign_20261209/ct/clang-18-0/spectrum.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c src/selected-tree.c -o results/campaign_20261209/ct/clang-18-0/selected-tree.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c src/sign_direct_group.c -o results/campaign_20261209/ct/clang-18-0/sign_direct_group.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c src/direct_leaf_group.c -o results/campaign_20261209/ct/clang-18-0/direct_leaf_group.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c src/prepare.c -o results/campaign_20261209/ct/clang-18-0/prepare.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/codec.c -o results/campaign_20261209/ct/clang-18-0/vendor_codec.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/mq.c -o results/campaign_20261209/ct/clang-18-0/vendor_mq.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/sha3.c -o results/campaign_20261209/ct/clang-18-0/vendor_sha3.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/sign_mq2.c -o results/campaign_20261209/ct/clang-18-0/vendor_sign_mq2.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/sign_rx.c -o results/campaign_20261209/ct/clang-18-0/vendor_sign_rx.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/sign_xpoly.c -o results/campaign_20261209/ct/clang-18-0/vendor_sign_xpoly.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/util.c -o results/campaign_20261209/ct/clang-18-0/vendor_util.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/vrfy.c -o results/campaign_20261209/ct/clang-18-0/vendor_vrfy.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/sysrng.c -o results/campaign_20261209/ct/clang-18-0/vendor_sysrng.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-vectorize -fno-slp-vectorize -MMD -MP -c glue/make_seedbuf.c -o results/campaign_20261209/ct/clang-18-0/glue_make_seedbuf.o",
+          "rm -f results/campaign_20261209/ct/clang-18-0/libfalcon_q64.a.tmp",
+          "ar rcs results/campaign_20261209/ct/clang-18-0/libfalcon_q64.a.tmp results/campaign_20261209/ct/clang-18-0/workspace.o results/campaign_20261209/ct/clang-18-0/spectrum.o results/campaign_20261209/ct/clang-18-0/selected-tree.o results/campaign_20261209/ct/clang-18-0/sign_direct_group.o results/campaign_20261209/ct/clang-18-0/direct_leaf_group.o results/campaign_20261209/ct/clang-18-0/prepare.o results/campaign_20261209/ct/clang-18-0/vendor_codec.o results/campaign_20261209/ct/clang-18-0/vendor_mq.o results/campaign_20261209/ct/clang-18-0/vendor_sha3.o results/campaign_20261209/ct/clang-18-0/vendor_sign_mq2.o results/campaign_20261209/ct/clang-18-0/vendor_sign_rx.o results/campaign_20261209/ct/clang-18-0/vendor_sign_xpoly.o results/campaign_20261209/ct/clang-18-0/vendor_util.o results/campaign_20261209/ct/clang-18-0/vendor_vrfy.o results/campaign_20261209/ct/clang-18-0/vendor_sysrng.o results/campaign_20261209/ct/clang-18-0/glue_make_seedbuf.o",
+          "mv results/campaign_20261209/ct/clang-18-0/libfalcon_q64.a.tmp results/campaign_20261209/ct/clang-18-0/libfalcon_q64.a"
+        ]
+      },
+      {
+        "argv": [
+          "/usr/bin/clang-18",
+          "-O2",
+          "-g",
+          "-march=x86-64",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/include",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/vendor/c-fn-dsa",
+          "<checkout>/benchmarks/ct/ct_sign.c",
+          "results/campaign_20261209/ct/clang-18-0/libfalcon_q64.a",
+          "-lm",
+          "-o",
+          "results/campaign_20261209/ct/clang-18-0/ct_sign"
+        ],
+        "cwd": "<checkout>"
+      },
+      {
+        "argv": [
+          "/usr/bin/clang-18",
+          "-O2",
+          "-g",
+          "-march=x86-64",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/include",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/vendor/c-fn-dsa",
+          "<checkout>/benchmarks/ct/ct_expand.c",
+          "results/campaign_20261209/ct/clang-18-0/libfalcon_q64.a",
+          "-lm",
+          "-o",
+          "results/campaign_20261209/ct/clang-18-0/ct_expand"
+        ],
+        "cwd": "<checkout>"
+      },
+      {
+        "argv": [
+          "make",
+          "-j4",
+          "-C",
+          "/tmp/falcon-ct-hn7u8kiq/ours/implementation/c",
+          "CC=/usr/bin/clang-18",
+          "SIMD=auto",
+          "BUILD=results/campaign_20261209/ct/clang-18-auto",
+          "CFLAGS=-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3",
+          "results/campaign_20261209/ct/clang-18-auto/libfalcon_q64.a"
+        ],
+        "cwd": "<checkout>",
+        "executed": [
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/workspace.c -o results/campaign_20261209/ct/clang-18-auto/workspace.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/spectrum.c -o results/campaign_20261209/ct/clang-18-auto/spectrum.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/selected-tree.c -o results/campaign_20261209/ct/clang-18-auto/selected-tree.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/sign_direct_group.c -o results/campaign_20261209/ct/clang-18-auto/sign_direct_group.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/direct_leaf_group.c -o results/campaign_20261209/ct/clang-18-auto/direct_leaf_group.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/prepare.c -o results/campaign_20261209/ct/clang-18-auto/prepare.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/codec.c -o results/campaign_20261209/ct/clang-18-auto/vendor_codec.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/mq.c -o results/campaign_20261209/ct/clang-18-auto/vendor_mq.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/sha3.c -o results/campaign_20261209/ct/clang-18-auto/vendor_sha3.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/sign_mq2.c -o results/campaign_20261209/ct/clang-18-auto/vendor_sign_mq2.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/sign_rx.c -o results/campaign_20261209/ct/clang-18-auto/vendor_sign_rx.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/sign_xpoly.c -o results/campaign_20261209/ct/clang-18-auto/vendor_sign_xpoly.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/util.c -o results/campaign_20261209/ct/clang-18-auto/vendor_util.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/vrfy.c -o results/campaign_20261209/ct/clang-18-auto/vendor_vrfy.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/sysrng.c -o results/campaign_20261209/ct/clang-18-auto/vendor_sysrng.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c glue/make_seedbuf.c -o results/campaign_20261209/ct/clang-18-auto/glue_make_seedbuf.o",
+          "rm -f results/campaign_20261209/ct/clang-18-auto/libfalcon_q64.a.tmp",
+          "ar rcs results/campaign_20261209/ct/clang-18-auto/libfalcon_q64.a.tmp results/campaign_20261209/ct/clang-18-auto/workspace.o results/campaign_20261209/ct/clang-18-auto/spectrum.o results/campaign_20261209/ct/clang-18-auto/selected-tree.o results/campaign_20261209/ct/clang-18-auto/sign_direct_group.o results/campaign_20261209/ct/clang-18-auto/direct_leaf_group.o results/campaign_20261209/ct/clang-18-auto/prepare.o results/campaign_20261209/ct/clang-18-auto/vendor_codec.o results/campaign_20261209/ct/clang-18-auto/vendor_mq.o results/campaign_20261209/ct/clang-18-auto/vendor_sha3.o results/campaign_20261209/ct/clang-18-auto/vendor_sign_mq2.o results/campaign_20261209/ct/clang-18-auto/vendor_sign_rx.o results/campaign_20261209/ct/clang-18-auto/vendor_sign_xpoly.o results/campaign_20261209/ct/clang-18-auto/vendor_util.o results/campaign_20261209/ct/clang-18-auto/vendor_vrfy.o results/campaign_20261209/ct/clang-18-auto/vendor_sysrng.o results/campaign_20261209/ct/clang-18-auto/glue_make_seedbuf.o",
+          "mv results/campaign_20261209/ct/clang-18-auto/libfalcon_q64.a.tmp results/campaign_20261209/ct/clang-18-auto/libfalcon_q64.a"
+        ]
+      },
+      {
+        "argv": [
+          "/usr/bin/clang-18",
+          "-O2",
+          "-g",
+          "-march=x86-64-v3",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/include",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/vendor/c-fn-dsa",
+          "<checkout>/benchmarks/ct/ct_sign.c",
+          "results/campaign_20261209/ct/clang-18-auto/libfalcon_q64.a",
+          "-lm",
+          "-o",
+          "results/campaign_20261209/ct/clang-18-auto/ct_sign"
+        ],
+        "cwd": "<checkout>"
+      },
+      {
+        "argv": [
+          "/usr/bin/clang-18",
+          "-O2",
+          "-g",
+          "-march=x86-64-v3",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/include",
+          "-I/tmp/falcon-ct-hn7u8kiq/ours/implementation/c/vendor/c-fn-dsa",
+          "<checkout>/benchmarks/ct/ct_expand.c",
+          "results/campaign_20261209/ct/clang-18-auto/libfalcon_q64.a",
+          "-lm",
+          "-o",
+          "results/campaign_20261209/ct/clang-18-auto/ct_expand"
+        ],
+        "cwd": "<checkout>"
+      },
+      {
+        "argv": [
+          "make",
+          "-j4",
+          "-C",
+          "/tmp/falcon-ct-hn7u8kiq/retry/c",
+          "CC=/usr/bin/gcc",
+          "SIMD=0",
+          "BUILD=results/campaign_20261209/ct/gcc-0-retry",
+          "CFLAGS=-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize",
+          "results/campaign_20261209/ct/gcc-0-retry/libfalcon_q64.a"
+        ],
+        "cwd": "<checkout>",
+        "executed": [
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c src/workspace.c -o results/campaign_20261209/ct/gcc-0-retry/workspace.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c src/spectrum.c -o results/campaign_20261209/ct/gcc-0-retry/spectrum.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c src/selected-tree.c -o results/campaign_20261209/ct/gcc-0-retry/selected-tree.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c src/sign_direct_group.c -o results/campaign_20261209/ct/gcc-0-retry/sign_direct_group.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c src/direct_leaf_group.c -o results/campaign_20261209/ct/gcc-0-retry/direct_leaf_group.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c src/prepare.c -o results/campaign_20261209/ct/gcc-0-retry/prepare.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/codec.c -o results/campaign_20261209/ct/gcc-0-retry/vendor_codec.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/mq.c -o results/campaign_20261209/ct/gcc-0-retry/vendor_mq.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/sha3.c -o results/campaign_20261209/ct/gcc-0-retry/vendor_sha3.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/sign_mq2.c -o results/campaign_20261209/ct/gcc-0-retry/vendor_sign_mq2.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/sign_rx.c -o results/campaign_20261209/ct/gcc-0-retry/vendor_sign_rx.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/sign_xpoly.c -o results/campaign_20261209/ct/gcc-0-retry/vendor_sign_xpoly.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/util.c -o results/campaign_20261209/ct/gcc-0-retry/vendor_util.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/vrfy.c -o results/campaign_20261209/ct/gcc-0-retry/vendor_vrfy.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c vendor/c-fn-dsa/sysrng.c -o results/campaign_20261209/ct/gcc-0-retry/vendor_sysrng.o",
+          "/usr/bin/gcc -include src/platform.h -Isrc -Ivendor/c-fn-dsa -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0 -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize -MMD -MP -c glue/make_seedbuf.c -o results/campaign_20261209/ct/gcc-0-retry/glue_make_seedbuf.o",
+          "rm -f results/campaign_20261209/ct/gcc-0-retry/libfalcon_q64.a.tmp",
+          "ar rcs results/campaign_20261209/ct/gcc-0-retry/libfalcon_q64.a.tmp results/campaign_20261209/ct/gcc-0-retry/workspace.o results/campaign_20261209/ct/gcc-0-retry/spectrum.o results/campaign_20261209/ct/gcc-0-retry/selected-tree.o results/campaign_20261209/ct/gcc-0-retry/sign_direct_group.o results/campaign_20261209/ct/gcc-0-retry/direct_leaf_group.o results/campaign_20261209/ct/gcc-0-retry/prepare.o results/campaign_20261209/ct/gcc-0-retry/vendor_codec.o results/campaign_20261209/ct/gcc-0-retry/vendor_mq.o results/campaign_20261209/ct/gcc-0-retry/vendor_sha3.o results/campaign_20261209/ct/gcc-0-retry/vendor_sign_mq2.o results/campaign_20261209/ct/gcc-0-retry/vendor_sign_rx.o results/campaign_20261209/ct/gcc-0-retry/vendor_sign_xpoly.o results/campaign_20261209/ct/gcc-0-retry/vendor_util.o results/campaign_20261209/ct/gcc-0-retry/vendor_vrfy.o results/campaign_20261209/ct/gcc-0-retry/vendor_sysrng.o results/campaign_20261209/ct/gcc-0-retry/glue_make_seedbuf.o",
+          "mv results/campaign_20261209/ct/gcc-0-retry/libfalcon_q64.a.tmp results/campaign_20261209/ct/gcc-0-retry/libfalcon_q64.a"
+        ]
+      },
+      {
+        "argv": [
+          "/usr/bin/gcc",
+          "-O2",
+          "-g",
+          "-march=x86-64",
+          "-I/tmp/falcon-ct-hn7u8kiq/retry/c/include",
+          "-I/tmp/falcon-ct-hn7u8kiq/retry/c/vendor/c-fn-dsa",
+          "<checkout>/benchmarks/ct/ct_sign.c",
+          "results/campaign_20261209/ct/gcc-0-retry/libfalcon_q64.a",
+          "-lm",
+          "-o",
+          "results/campaign_20261209/ct/gcc-0-retry/ct_sign"
+        ],
+        "cwd": "<checkout>"
+      },
+      {
+        "argv": [
+          "/usr/bin/gcc",
+          "-O2",
+          "-g",
+          "-march=x86-64",
+          "-I/tmp/falcon-ct-hn7u8kiq/retry/c/include",
+          "-I/tmp/falcon-ct-hn7u8kiq/retry/c/vendor/c-fn-dsa",
+          "<checkout>/benchmarks/ct/ct_expand.c",
+          "results/campaign_20261209/ct/gcc-0-retry/libfalcon_q64.a",
+          "-lm",
+          "-o",
+          "results/campaign_20261209/ct/gcc-0-retry/ct_expand"
+        ],
+        "cwd": "<checkout>"
+      },
+      {
+        "argv": [
+          "make",
+          "-j4",
+          "-C",
+          "/tmp/falcon-ct-hn7u8kiq/retry/c",
+          "CC=/usr/bin/clang-18",
+          "SIMD=auto",
+          "BUILD=results/campaign_20261209/ct/clang-18-auto-retry",
+          "CFLAGS=-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3",
+          "results/campaign_20261209/ct/clang-18-auto-retry/libfalcon_q64.a"
+        ],
+        "cwd": "<checkout>",
+        "executed": [
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/workspace.c -o results/campaign_20261209/ct/clang-18-auto-retry/workspace.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/spectrum.c -o results/campaign_20261209/ct/clang-18-auto-retry/spectrum.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/selected-tree.c -o results/campaign_20261209/ct/clang-18-auto-retry/selected-tree.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/sign_direct_group.c -o results/campaign_20261209/ct/clang-18-auto-retry/sign_direct_group.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/direct_leaf_group.c -o results/campaign_20261209/ct/clang-18-auto-retry/direct_leaf_group.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c src/prepare.c -o results/campaign_20261209/ct/clang-18-auto-retry/prepare.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/codec.c -o results/campaign_20261209/ct/clang-18-auto-retry/vendor_codec.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/mq.c -o results/campaign_20261209/ct/clang-18-auto-retry/vendor_mq.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/sha3.c -o results/campaign_20261209/ct/clang-18-auto-retry/vendor_sha3.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/sign_mq2.c -o results/campaign_20261209/ct/clang-18-auto-retry/vendor_sign_mq2.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/sign_rx.c -o results/campaign_20261209/ct/clang-18-auto-retry/vendor_sign_rx.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/sign_xpoly.c -o results/campaign_20261209/ct/clang-18-auto-retry/vendor_sign_xpoly.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/util.c -o results/campaign_20261209/ct/clang-18-auto-retry/vendor_util.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/vrfy.c -o results/campaign_20261209/ct/clang-18-auto-retry/vendor_vrfy.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c vendor/c-fn-dsa/sysrng.c -o results/campaign_20261209/ct/clang-18-auto-retry/vendor_sysrng.o",
+          "/usr/bin/clang-18 -include src/platform.h -Isrc -Ivendor/c-fn-dsa -O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -g -march=x86-64-v3 -MMD -MP -c glue/make_seedbuf.c -o results/campaign_20261209/ct/clang-18-auto-retry/glue_make_seedbuf.o",
+          "rm -f results/campaign_20261209/ct/clang-18-auto-retry/libfalcon_q64.a.tmp",
+          "ar rcs results/campaign_20261209/ct/clang-18-auto-retry/libfalcon_q64.a.tmp results/campaign_20261209/ct/clang-18-auto-retry/workspace.o results/campaign_20261209/ct/clang-18-auto-retry/spectrum.o results/campaign_20261209/ct/clang-18-auto-retry/selected-tree.o results/campaign_20261209/ct/clang-18-auto-retry/sign_direct_group.o results/campaign_20261209/ct/clang-18-auto-retry/direct_leaf_group.o results/campaign_20261209/ct/clang-18-auto-retry/prepare.o results/campaign_20261209/ct/clang-18-auto-retry/vendor_codec.o results/campaign_20261209/ct/clang-18-auto-retry/vendor_mq.o results/campaign_20261209/ct/clang-18-auto-retry/vendor_sha3.o results/campaign_20261209/ct/clang-18-auto-retry/vendor_sign_mq2.o results/campaign_20261209/ct/clang-18-auto-retry/vendor_sign_rx.o results/campaign_20261209/ct/clang-18-auto-retry/vendor_sign_xpoly.o results/campaign_20261209/ct/clang-18-auto-retry/vendor_util.o results/campaign_20261209/ct/clang-18-auto-retry/vendor_vrfy.o results/campaign_20261209/ct/clang-18-auto-retry/vendor_sysrng.o results/campaign_20261209/ct/clang-18-auto-retry/glue_make_seedbuf.o",
+          "mv results/campaign_20261209/ct/clang-18-auto-retry/libfalcon_q64.a.tmp results/campaign_20261209/ct/clang-18-auto-retry/libfalcon_q64.a"
+        ]
+      },
+      {
+        "argv": [
+          "/usr/bin/clang-18",
+          "-O2",
+          "-g",
+          "-march=x86-64-v3",
+          "-I/tmp/falcon-ct-hn7u8kiq/retry/c/include",
+          "-I/tmp/falcon-ct-hn7u8kiq/retry/c/vendor/c-fn-dsa",
+          "<checkout>/benchmarks/ct/ct_sign.c",
+          "results/campaign_20261209/ct/clang-18-auto-retry/libfalcon_q64.a",
+          "-lm",
+          "-o",
+          "results/campaign_20261209/ct/clang-18-auto-retry/ct_sign"
+        ],
+        "cwd": "<checkout>"
+      },
+      {
+        "argv": [
+          "/usr/bin/clang-18",
+          "-O2",
+          "-g",
+          "-march=x86-64-v3",
+          "-I/tmp/falcon-ct-hn7u8kiq/retry/c/include",
+          "-I/tmp/falcon-ct-hn7u8kiq/retry/c/vendor/c-fn-dsa",
+          "<checkout>/benchmarks/ct/ct_expand.c",
+          "results/campaign_20261209/ct/clang-18-auto-retry/libfalcon_q64.a",
+          "-lm",
+          "-o",
+          "results/campaign_20261209/ct/clang-18-auto-retry/ct_expand"
+        ],
+        "cwd": "<checkout>"
+      }
+    ]
+  }
+}

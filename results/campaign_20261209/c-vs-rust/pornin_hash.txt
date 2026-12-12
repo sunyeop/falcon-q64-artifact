@@ -1,0 +1,1 @@
+16 of 16 keys: our stored hash of f and g equals Pornin's hashed_fg and SHAKE256(f || g)[0:40]
