@@ -72,6 +72,7 @@ import FalconQ64.Spec.PathDist
 import FalconQ64.Spec.WalkDist
 import FalconQ64.Spec.SignAttempt
 import FalconQ64.Spec.SignLoop
+import FalconQ64.Math.HashTermination
 import FalconQ64.Math.GaussianMoments
 import FalconQ64.Math.GaussianNormalizer
 import FalconQ64.Math.GaussianTail
@@ -124,6 +125,7 @@ import FalconQ64.Refine.DirectWalkInst
 import FalconQ64.Refine.DirectTables
 import FalconQ64.Refine.DirectSetup
 import FalconQ64.Refine.DirectOutputAux
+import FalconQ64.Refine.UnboundedHash
 import FalconQ64.Refine.DirectOutput
 import FalconQ64.Refine.Theorem5Direct
 import FalconQ64.Refine.RustForgery

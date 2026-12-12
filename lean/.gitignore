@@ -1,0 +1,18 @@
+# Lean build outputs
+.build/
+.lake/
+build/
+lake-packages/
+*.olean
+*.ilean
+*.trace
+*.hash
+*.c
+# Python
+__pycache__/
+*.pyc
+.venv/
+# Editors and OS
+.DS_Store
+*.swp
+*~

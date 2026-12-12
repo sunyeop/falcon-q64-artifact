@@ -1,8 +1,10 @@
 # Rust translation and Lean proofs
 
-This tree is the `lean/` directory of the reproducibility artifact and is also published on its own. Paths that start with `../`, and the commands below that refer to `$artifact`, `implementation/` or `checks/`, use the artifact layout. `SOURCES.sha256` lists the SHA-256 of every source file of the build (paths relative to this directory; check with `sha256sum -c SOURCES.sha256`).
+The [paper-to-Lean index](PAPER_AND_LEAN.md) links each numbered theorem in the full version to its proof and distinguishes the call-level Rust result from the forgery bound for Rust attempts.
 
-The translation covers the Rust crate in `../implementation/rust` at commit `8a187794b2ece344ea66fd5917bc7af5cf5ec9ff` (Charon/Aeneas output in `FalconQ64/Generated`, never edited; `Funs.aeneas` is the extracted `Funs.lean`, split into the modules `Generated/Funs/P*.lean` by `scripts/split_funs.py`). The mathematical definitions and proofs are in `FalconQ64/Spec`, `Math` and `Cert`; the theorems relating the translated code to these statements are in `FalconQ64/Refine`. The expansion proof is specialized to `S ≤ 16822` and `T ≤ 16823`.
+The [SamplerZAC artifact](https://github.com/sunyeop/falcon-q64-artifact) includes the [preliminary paper](https://github.com/sunyeop/falcon-q64-artifact/blob/main/paper/falcon_preliminary.pdf) and these proofs in `lean/`. To verify the Lean sources, run `sha256sum -c SOURCES.sha256` in the proof directory.
+
+The translation covers the [Rust crate](https://github.com/sunyeop/falcon-q64-artifact/tree/b43f951d2d7a1a4558ce78404995250922d6dec3/implementation/rust) (Charon/Aeneas output in `FalconQ64/Generated`, never edited; `Funs.aeneas` is the extracted `Funs.lean`, split into the modules `Generated/Funs/P*.lean` by `scripts/split_funs.py`). The mathematical definitions and proofs are in `FalconQ64/Spec`, `Math` and `Cert`; the theorems relating the translated code to these statements are in `FalconQ64/Refine`. The expansion proof is specialized to `S ≤ 16822` and `T ≤ 16823`.
 
 ## The signer that is verified
 
@@ -35,7 +37,8 @@ uniform pseudorandom streams. It bounds the coordinate event before applying the
 follows by conditioning on the prior observations and each fresh salt.
 
 `theorem5_direct_rust_except_irregular_holds` proves that outside this event the translated
-signing calls agree with the spec transcript, wherever `StreamModel` holds and the transcript with
+signing calls agree with the spec transcript for requests chosen from preceding signatures and
+failures (without retry counts), wherever `StreamModel` holds and the bounded transcript with
 `miss = none` is defined. This form removes `AttemptsRegular` from the call-output agreement
 hypotheses and accounts for it by the exceptional event. `direct_forgery_bound_with_exception`
 shows that adding `2^-1719` to the direct forgery bound fits within the existing loss limits for
@@ -49,9 +52,13 @@ Rust attempt as the specialization using its original `pseudorandom_stream` sour
 uses the returned gate result and signature encoding and retains retries, including at the end of
 the `N`-attempt window. The coupling is proved in Lean, using the same streams on both sides.
 
-The theorem assumes a reader that delivers each sampled stream, well-formed attempt buffers and
-message representatives, and that the bounded HashToPoint model defines the spec transcript on
-supported draws. The independent-stream model replaces the attempt's SHAKE source; it is the
+The next request may depend on each completed call's signature or failure and its cumulative
+attempt count. Retries in an unfinished call leave its request unchanged. The theorem assumes
+a reader that delivers each sampled stream, well-formed attempt buffers and message
+representatives, and termination of each reached HashToPoint call. There is no common word
+limit `K`. For an ideal target hash, `ae_hashTerminates_iidByteOracle_atDegree` proves almost
+sure termination simultaneously for all queries, as required by `rust_forgery_bound_of_hash_terminates`.
+This does not prove that signing retries eventually succeed. The independent-stream model replaces the attempt's SHAKE source; it is the
 pseudorandomness assumption, with no claim that a single fixed SHAKE instance produces the product
 distribution. `Refine.RustForgery.preparedKey_spec` connects the key in the experiment to the Rust
 preparation and parsing entry points.
@@ -83,21 +90,20 @@ Numbers of the leaf sampler proved in Lean:
 | `T` at `N = 2^64` (`X̂_γ = 2^-69.87 / 2^-67.16`) | 0.024676 | 0.161129 | `directT`, `Cert.DirectTreeBound` |
 | loss | `< 0.1706152 < 0.171` | `< 0.4473259 < 0.448` | `Cert.DirectLoss.direct_loss_512_sharp`, `direct_loss_1024_sharp` |
 
-Scope. The development contains only the declarations that the main theorem, its corollary and the interface theorems above need: 186 Lean modules counting the root `FalconQ64` (50 of them are the translated `Generated` modules).
 
 ## Assumptions
 
 * SHAKE model. SHAKE256 is not translated. The translation declares its types and functions as eight external declarations (`Generated/TypesExternal.lean`: `shake.Shake256`, `shake.Shake256Reader`; `Generated/FunsExternal.lean`: `shake.Shake256.Insts.CoreDefaultDefault.default`, `shake.Shake256.update`, `shake.Shake256.finalize_xof`, `shake.Shake256Reader.read`, `shake.Shake256Reader.clear`, `signing.xof`). The other functions of `FunsExternal.lean` are definitions with the Rust semantics. `#print axioms` of the main theorem lists these eight declarations and `propext`, `Classical.choice`, `Quot.sound`; `direct_forgery_bound` and `direct_forgery_bound_table` use only the last three. Their behaviour enters only through the hypotheses `XofStreams X` (the signing XOF delivers the stream `X` of the absorbed bytes), `ClearOk` (`Shake256Reader::clear` returns; the cleared reader is not read again) and `ShakeRefines (prepXof X)` (key-expansion SHAKE agrees with `X`), and through `StreamModel` in clause (1).
 * Independent uniform pseudorandom streams: clause (2) and everything after it are about independent uniform pseudorandom streams (`Math.Theorem5.callStreams`); identifying the streams `SHAKE256(hedged ‖ LEB128(j))` with such streams models SHAKE256 as a random function, outside Lean.
 * HashToPoint output words: `hash_to_point` is modelled with a bound `K` on the number of words (`Spec.SignLoop.hashToPoint`); in clause (1) an attempt whose target needs more than `K` words makes the transcript undefined, in clause (2) and in the distributions it counts as a rejected attempt.
-* Admitted keys: `KeyDomain.Encoded`, `Matching`, `KeyCond` (the hypotheses of `prepare_key_q64_theorem1`; `Math.KeyCondition.keyCond_of_falcon12` and `keyCond_of_generatorMeans` derive `KeyCond` from generator conditions) and the stored-hash equation `storedHash = SHAKE256(encoded public key)[0:64]`, which key generation guarantees and expansion does not check.
+* Admitted keys: `KeyDomain.Encoded`, `Matching` and `KeyCond` are hypotheses of the expansion result. See the paper's Corollary 1 for the generator argument. The Rust forgery theorem also assumes the stored-hash equation `storedHash = SHAKE256(encoded public key)[0:64]`; expansion does not check it.
 * Regular attempts in clause (1): `AttemptsRegular` (no sampled coordinate with `|z_i| ≥ 18433`); its failure lies in the reconstruction exception `bad` (see above).
 * At most `N < 2^64` signing attempts in the experiment.
 * Ideal security: the corollary `direct_forgery_bound` takes as hypothesis that the integer-reconstruction experiment with the same fresh-salt rule (`Math.IntegerReference.attInt`, the ideal Gaussian path distribution with integer reconstruction) has forgery probability at most `2^-λ`.
 
 ## Tools
 
-The tested environment is Linux x86-64 with Python 3, Git, a C toolchain, rustup and elan. Run the commands below in a Bash shell from the repository root. Choose a tools directory with room for the Lean and Mathlib caches.
+The tested environment is Linux x86-64 with Python 3, Git, a C toolchain, rustup and elan. Run the commands below in a Bash shell from the artifact root, alongside `implementation/` and `lean/`. Choose a tools directory with room for the Lean and Mathlib caches.
 
 ```sh
 artifact=$(pwd)
@@ -134,6 +140,8 @@ lake env python3 "$artifact/lean/scripts/build.py" FalconQ64 --axioms \
   FalconQ64.Refine.Theorem5Direct.theorem5_direct_rust_except_irregular_holds \
   FalconQ64.Refine.Theorem5Direct.direct_forgery_bound_with_exception \
   FalconQ64.Refine.RustForgery.rust_forgery_bound \
+  FalconQ64.Refine.RustForgery.rust_forgery_bound_of_hash_terminates \
+  FalconQ64.Math.HashTermination.ae_hashTerminates_iidByteOracle_atDegree \
   FalconQ64.Math.DirectRegular.transcript_tv_of_agrees \
   FalconQ64.Math.DirectRegular.irregularStreams_le \
   FalconQ64.Refine.Clause1.theorem5_direct_rust_clause1_holds \
