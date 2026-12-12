@@ -1,6 +1,6 @@
 # From the paper to the Lean proofs
 
-The numbers below are those of the full version of *SamplerZAC*. The links refer to proof revision `a2c66b2`. A theorem about the integer specification, a theorem about a translated Rust function, and a comparison of C and Rust outputs establish different results.
+The tables use the theorem numbers of the full version of *SamplerZAC*. In the [preliminary version](https://github.com/sunyeop/falcon-q64-artifact/blob/main/paper/falcon_preliminary.pdf), Theorem 1 (key expansion) and Theorem 2 (forgery bound) correspond to Theorems 1 and 4 below.
 
 | Paper statement | What the proof establishes | Lean entry point |
 |---|---|---|
