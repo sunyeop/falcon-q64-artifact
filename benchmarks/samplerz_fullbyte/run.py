@@ -42,7 +42,7 @@ from comparators import (BRAGA_KEYGEN, BRAGA_NTRU, BRAGA_UNITS, INPUTS as REFERE
                          PORNIN_UNITS, check_outside, check_unchanged, export, export_ours, manifest, pin_source,
                          run_logged, sha)
 from keys import convert  # noqa: E402  (the Table 1 key converter for the CRYPTO encoding)
-from measure import BRAGA_FLAGS, PROFILES  # noqa: E402
+from measure import BRAGA_FLAGS, EXE_LDFLAGS, PROFILES, check_executable  # noqa: E402
 
 VARIANTS = ("orig", "full8", "full8_u64")
 
@@ -162,7 +162,7 @@ def build(family, variant, args, work, counting, driver):
         flags = common + off + ["-include", "immintrin.h", "-I", str(tree)]
         extra = {"sign_sampler": ["-include", str(tree / "count_pornin.h")]} if counting else None
         objs = objects(args.cc, PORNIN_UNITS, tree, flags, work / (tag + "_objects"), extra)
-        run_logged([args.cc, *flags, "-DPORNIN", driver, *objs, "-o", exe])
+        run_logged([args.cc, *flags, "-DPORNIN", driver, *objs, *EXE_LDFLAGS, "-o", exe])
     else:
         flags = common + BRAGA_FLAGS
         inc = [str(i) for d in (tree, tree / "ntrugen/src", tree / "keygen_ref") for i in ("-I", d)]
@@ -173,7 +173,7 @@ def build(family, variant, args, work, counting, driver):
             archive = work / f"{tag}_{label}.a"
             run_logged(["ar", "rcs", archive, *members])
             objs.append(archive)
-        run_logged([args.cc, *flags, "-DBRAGA", "-I", tree, driver, *objs, "-lm", "-o", exe])
+        run_logged([args.cc, *flags, "-DBRAGA", "-I", tree, driver, *objs, *EXE_LDFLAGS, "-o", exe])
     diff = "".join(subprocess.run(["diff", "-u", "--label", "a/" + name, "--label", "b/" + name,
                                    work / "pristine" / family / name, tree / name],
                                   capture_output=True, text=True).stdout
@@ -210,6 +210,7 @@ def run_in(args, work, out, state):
     for f, v in impls:
         exes[f, v], flags[f], diffs[f, v] = build(f, v, args, work, False, driver)
         counters[f, v] = build(f, v, args, work, True, driver)[0]
+    needed = {f"{f}_{v}": check_executable(exes[f, v]) for f, v in impls}
     for (f, v), d in diffs.items():
         if v != "orig":
             (out / f"{f}_{v}.patch").write_text(d)
@@ -280,7 +281,8 @@ def run_in(args, work, out, state):
         h = {v: [r[7] for r in count_rows if r[2] == f and r[3] == v] for v in VARIANTS}
         same[f] = dict(full8_equals_full8_u64=h["full8"] == h["full8_u64"], orig_equals_full8=h["orig"] == h["full8"])
     report = dict(profile=args.profile, families=list(args.families), variants=VARIANTS, clock="CLOCK_THREAD_CPUTIME_ID",
-                  cpu=args.cpu, flags=flags, manifest=manifest(ours, args.cc, state),
+                  cpu=args.cpu, flags=flags, exe_ldflags=EXE_LDFLAGS, exe_needed=needed,
+                  manifest=manifest(ours, args.cc, state),
                   driver_sha256=sha(driver), keys=keys, seed=args.seed, passes=args.passes, rounds=args.rounds,
                   warmups=4, verified_timed=len(rows), counted_signatures=len(count_rows),
                   exe_sha256={f"{f}_{v}": sha(exes[f, v]) for f, v in impls},

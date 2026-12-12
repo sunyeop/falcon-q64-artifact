@@ -1,6 +1,7 @@
 """Key-expansion times of Table 1 for the three C implementations.
 
-All shared libraries use the profile flags of measure.py. Our timer covers
+All expansion libraries use the profile flags of measure.py, hide internal
+symbols and discard unreferenced sections. Our timer covers
 key expansion from the secret key (decoding, h and G, the checks including
 fG - gF = q, writing the expanded key) and opening the signing context. The
 published expansion functions are timed alone through braga_api.c and
@@ -15,7 +16,6 @@ import json
 import os
 import random
 import shutil
-import subprocess
 import sys
 from functools import partial
 from pathlib import Path
@@ -26,10 +26,15 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from comparators import (BRAGA_FILES, INPUTS as REFERENCE, PINS, PORNIN_UNITS, check_outside,  # noqa: E402
                          check_unchanged, export, export_ours, manifest, pin_source, run_logged, sha)
-from measure import BRAGA_FLAGS, PROFILES  # noqa: E402
+from measure import BRAGA_FLAGS, PROFILES, library_objects  # noqa: E402
 from keys import convert  # noqa: E402
 
 FAMILIES = ("pornin", "ours", "braga")
+EXPORTS = {
+    "ours": {"ours_scratch", "ours_expand", "ours_open", "ours_close"},
+    "braga": {"braga_size", "braga_scratch", "braga_public", "braga_expand"},
+    "pornin": {"pornin_size", "pornin_check", "pornin_expand"},
+}
 
 P, S, N, I = ct.c_void_p, ct.c_size_t, ct.c_uint, ct.c_int
 
@@ -40,8 +45,20 @@ def bind(lib, name, result, *args):
     return fn
 
 
+def checked_exports(family, path):
+    """Check the dynamic symbols before loading the library for the run."""
+    output = run_logged(["nm", "-D", "--defined-only", "--format=posix", path],
+                        capture_output=True, text=True).stdout
+    symbols = {line.split()[0] for line in output.splitlines() if line.strip()}
+    if symbols != EXPORTS[family]:
+        raise SystemExit(f"{family} expansion exports differ: {sorted(symbols ^ EXPORTS[family])}")
+    return sorted(symbols)
+
+
 def build(work, cc, name, families):
     common, off, simd = PROFILES[name]
+    common = common + ["-fvisibility=hidden"]
+    link = ["-shared", "-Wl,--gc-sections", "-Wl,-z,defs"]
     out = work / "libs"
     out.mkdir()
     harness = work / "ours/benchmarks/table1"
@@ -49,14 +66,12 @@ def build(work, cc, name, families):
     src = work / "ours/implementation/c"
     argv = ["make", "-j4", "-C", src, "CC=" + cc, "SIMD=" + simd, "BUILD=" + str(out / "ours"),
             "CFLAGS=" + " ".join(common), "KEYS=" + str(work / "ours/implementation/keys")]
-    run_logged(argv + ["all"])
-    subprocess.run([*map(str, argv), "test"], check=True, capture_output=True)
-    # Only the wrapper entry points are exported, and unreferenced sections
-    # (CRYPTO key generation and reference signing) are dropped.
-    link = ["-fvisibility=hidden", "-ffunction-sections", "-fdata-sections",
-            "-shared", "-Wl,--gc-sections", "-Wl,-z,defs"]
+    # Use the same objects in the self-tests and the shared library.
+    run_logged(argv + ["test"])
     paths = dict(clock=out / "clock.so", ours=out / "ours/libfalcon_q64.so")
-    flags = dict(ours=common + off)
+    run_logged([cc, *common, *off, *link, "-I", src / "include", *library_objects(out / "ours"),
+                harness / "ours_api.c", "-lm", "-o", paths["ours"]])
+    flags = dict(ours=common + off + link)
     if "braga" in families:
         b = work / "braga"
         bflags = common + BRAGA_FLAGS + ["-I", str(b)]
@@ -67,7 +82,7 @@ def build(work, cc, name, families):
         p = work / "pornin"
         pflags = common + off + ["-include", "immintrin.h", "-I", str(p)]
         run_logged([cc, *pflags, *link, *[p / (u + ".c") for u in PORNIN_UNITS],
-                    harness / "pornin_api.c", "-o", out / "pornin.so"])
+                    harness / "pornin_api.c", "-lm", "-o", out / "pornin.so"])
         paths["pornin"], flags["pornin"] = out / "pornin.so", pflags[:-2] + link
     return paths, flags
 
@@ -83,10 +98,10 @@ def jobs_for(libs, clock, n, key, work):
 
     lib = libs["ours"]
     size = 105 + (2 * logn + 20) * n
-    need = bind(lib, "falcon_prepare_q64_tmp_size", S, N)(logn)
-    fn = bind(lib, "falcon_prepare_q64_tmp", I, P, S, P, S, P, S)
-    opens = bind(lib, "falcon_signing_key_new", P, P, S)
-    closes = bind(lib, "falcon_signing_key_free", None, P)
+    need = bind(lib, "ours_scratch", S, N)(logn)
+    fn = bind(lib, "ours_expand", I, P, S, P, S, P, S)
+    opens = bind(lib, "ours_open", P, P, S)
+    closes = bind(lib, "ours_close", None, P)
     out, tmp = ct.create_string_buffer(size), ct.create_string_buffer(need)
     args = (sk, len(sk), out, size, tmp, need)
     if fn(*args) != 1:
@@ -157,6 +172,7 @@ def main():
         for family in ("braga", "pornin"):
             export(getattr(args, family), PINS[family], work / family)
         paths, flags = build(work, cc, args.profile, families)
+        exports = {name: checked_exports(name, path) for name, path in paths.items() if name != "clock"}
         libs = {name: ct.CDLL(str(path)) for name, path in paths.items()}
         clock = libs.pop("clock")
         os.sched_setaffinity(0, {args.cpu})
@@ -190,7 +206,7 @@ def main():
                                                   for s in range(len(args.seeds))])
                      for name in families} for n in (512, 1024)}
         report = dict(profile=args.profile, families=families, clock="CLOCK_THREAD_CPUTIME_ID", cpu=args.cpu,
-                      flags=flags, manifest=manifest(ours, cc, state),
+                      flags=flags, library_exports=exports, manifest=manifest(ours, cc, state),
                       expanded_keys_match_inputs=True,
                       library_sha256={k: sha(v) for k, v in paths.items()}, keys=keys, seeds=args.seeds,
                       rounds=args.rounds, warmup_passes=6, raw_sha256=sha(raw), stats=stats)

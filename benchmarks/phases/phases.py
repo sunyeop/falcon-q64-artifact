@@ -44,7 +44,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "table1"))
 from comparators import (INPUTS as REFERENCE, PINS, PORNIN_UNITS, check_outside, check_unchanged, export,  # noqa: E402
                          export_ours, manifest, pin_source, run_logged, sha)
-from measure import PROFILES, objects  # noqa: E402
+from measure import EXE_LDFLAGS, PROFILES, check_executable, library_objects, objects  # noqa: E402
 import phase_patch  # noqa: E402
 import pornin_samplerzac  # noqa: E402
 
@@ -58,8 +58,7 @@ SEED = 20261207
 
 
 def build_ours(work, cc, name, profile):
-    """Our library: plain, twin and instrumented static archives, with the
-    signing and expansion drivers for each."""
+    """Link each driver directly with the objects of the corresponding build."""
     common, off, simd = PROFILES[name]
     plain_src = work / "ours/implementation/c"
     phase_src = work / "ours_phase/c"
@@ -72,12 +71,13 @@ def build_ours(work, cc, name, profile):
         run_logged(["make", "-j4", "-C", src, "CC=" + cc, "SIMD=" + simd, "BUILD=" + str(build_dir),
                     "CFLAGS=" + " ".join(common + extra), str(build_dir / "libfalcon_q64.a")])
         archives[variant] = build_dir / "libfalcon_q64.a"
+        objs = library_objects(build_dir)
         inc = ["-include", src / "src/platform.h", "-I", src / "src", "-I", src / "vendor/c-fn-dsa",
                "-I", src / "include", "-I", HERE]
         dflags = common + off + (["-DFALCON_PHASES"] if variant == "instrumented" else [])
         for kind, driver in (("sign", "phase_sign.c"), ("expand", "phase_expand.c")):
             exe = profile / f"{kind}_ours_{variant}"
-            run_logged([cc, *dflags, *inc, HERE / driver, archives[variant], "-lm", "-o", exe])
+            run_logged([cc, *dflags, *inc, HERE / driver, *objs, *EXE_LDFLAGS, "-o", exe])
             exes[kind, "ours", variant] = exe
     return exes, dict(ours_patched_sha256=patched, ours_archive_sha256={k: sha(v) for k, v in archives.items()})
 
@@ -107,7 +107,7 @@ def build_pornin(work, cc, name, profile, pornin_repo, leaf):
             kind, driver = ("sign", "phase_sign.c") if impl == "hybrid" else ("expand", "phase_expand.c")
             exe = profile / f"{kind}_{impl}_{variant}"
             extra = [leaf] if impl == "hybrid" else []
-            run_logged([cc, *flags, "-I", HERE, "-DPORNIN", HERE / driver, *objs, *extra, "-o", exe])
+            run_logged([cc, *flags, "-I", HERE, "-DPORNIN", HERE / driver, *objs, *extra, *EXE_LDFLAGS, "-o", exe])
             exes[kind, impl, variant] = exe
     return exes, record
 
@@ -199,9 +199,10 @@ def main():
         profile = work / args.profile
         profile.mkdir()
         exes, record = build_ours(work, cc, args.profile, profile)
-        leaf = Path(str(exes["sign", "ours", "plain"]).replace("sign_ours_plain", "ours_plain")) / "direct_leaf_group.o"
+        leaf = profile / "ours_plain/direct_leaf_group.o"
         more, record2 = build_pornin(work, cc, args.profile, profile, args.pornin, leaf)
         exes.update(more)
+        needed = {"|".join(k): check_executable(v) for k, v in exes.items()}
         record.update(record2, leaf_object_sha256=sha(leaf))
         keydir = ours / "implementation/keys"
         os.sched_setaffinity(0, {args.cpu})
@@ -265,6 +266,7 @@ def main():
         check_unchanged(state)
         report = dict(profile=args.profile, clock="CLOCK_THREAD_CPUTIME_ID", cpu=args.cpu,
                       marker_ns=calibration, keys=keys, seed=args.seed,
+                      exe_ldflags=EXE_LDFLAGS, exe_needed=needed,
                       rows={k: [label for label, _ in v] for k, v in ROWS.items()},
                       manifest=manifest(ours, cc, state, dict(build=record)),
                       exe_sha256={"|".join(k): sha(v) for k, v in exes.items()}, results=results)

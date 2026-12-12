@@ -53,7 +53,9 @@ FAMILIES = ("pornin", "hybrid", "ours", "braga", "ours_scalar_decoder")
 # The rows each profile must have (verify.py checks them).
 REQUIRED = {"scalar": ("pornin", "hybrid", "ours", "braga"),
             "avx2": ("pornin", "hybrid", "ours", "braga", "ours_scalar_decoder")}
-BASE = ["-O3", "-DNDEBUG", "-std=gnu11", "-fno-strict-aliasing", "-fPIC", "-mtune=generic"]
+BASE = ["-O3", "-DNDEBUG", "-std=gnu11", "-fno-strict-aliasing", "-fPIC", "-mtune=generic",
+        "-ffunction-sections", "-fdata-sections"]
+EXE_LDFLAGS = ["-Wl,--gc-sections", "-lm"]
 COMMON = BASE + ["-march=x86-64", "-fno-vectorize", "-fno-slp-vectorize"]
 # portable (`scalar`): no vectorization of any kind. AVX2 (`avx2`): x86-64-v3 with
 # auto-vectorization and every hand-written SSE2/AVX2 path each implementation has.
@@ -85,6 +87,25 @@ def make_ours(work, cc, name, build_dir, scalar_decoder, record):
     record.setdefault("self_test", {})[build_dir.name] = test.stdout.splitlines()[-1]
 
 
+def library_objects(build_dir):
+    """Use the Makefile's object list in archive order, without linking the shared library."""
+    members = subprocess.check_output(["ar", "t", build_dir / "libfalcon_q64.a"], text=True)
+    return [build_dir / name for name in members.splitlines()]
+
+
+def check_dependencies(name, needed):
+    if any(re.search(r"falcon|fn-?dsa|braga|pornin|hybrid", lib, re.I) for lib in needed):
+        raise ValueError(f"{name}: unexpected shared implementation in {needed}")
+
+
+def check_executable(path):
+    """Record ELF dependencies and reject a shared implementation in a timed driver."""
+    dynamic = subprocess.check_output(["readelf", "-dW", path], text=True, env={**os.environ, "LC_ALL": "C"})
+    needed = sorted(re.findall(r"\(NEEDED\).*?\[([^]]+)\]", dynamic))
+    check_dependencies(path.name, needed)
+    return needed
+
+
 def conditional_jumps(obj, function):
     """Conditional jumps in one function of an object file, for the record."""
     text = subprocess.check_output(["objdump", "-d", "--no-show-raw-insn", str(obj)], text=True)
@@ -114,8 +135,8 @@ def hybrid_diagnostics(cc, work, profile, hflags, leaf, p_objs, pflags, keys, ro
     patched = pornin_samplerzac.apply_diagnostics(dtree)
     dflags = [str(dtree) if x == str(h) else x for x in hflags] + ["-DHYBRID_DIAG"]
     d_objs = objects(cc, PORNIN_UNITS, dtree, dflags, profile / "hybrid_diag_objects")
-    run_logged([cc, *dflags, "-DHYBRID", diag, *d_objs, leaf, "-o", profile / "hybrid_diag"])
-    run_logged([cc, *pflags, "-I", src, diag, *p_objs, "-o", profile / "pornin_diag"])
+    run_logged([cc, *dflags, "-DHYBRID", diag, *d_objs, leaf, *EXE_LDFLAGS, "-o", profile / "hybrid_diag"])
+    run_logged([cc, *pflags, "-I", src, diag, *p_objs, *EXE_LDFLAGS, "-o", profile / "pornin_diag"])
     targets = [f"{n}:{k}" for n, k in keys]
     keydir = work / "ours/implementation/keys"
 
@@ -165,23 +186,24 @@ def build(work, cc, name, families, diag_rounds, keys, pornin_repo):
     record, exes, libs = {}, {}, {}
     build_dir = profile / "our_objects"
     make_ours(work, cc, name, build_dir, False, record)
+    # ctypes uses the .so only to prepare and check expanded inputs before timing.
     our_flags = common + off
     inc = ["-include", src / "src/platform.h", "-I", src / "src", "-I", src / "vendor/c-fn-dsa"]
-    run_logged([cc, *our_flags, *inc, driver, "-L", build_dir, "-lfalcon_q64", "-Wl,-rpath," + str(build_dir),
+    run_logged([cc, *our_flags, *inc, driver, *library_objects(build_dir), *EXE_LDFLAGS,
                 "-o", profile / "ours"])
     exes["ours"], libs["ours"] = profile / "ours", build_dir / "libfalcon_q64.so"
     flags = dict(ours=our_flags)
     if "ours_scalar_decoder" in families:
         sd_dir = profile / "our_objects_scalar_decoder"
         make_ours(work, cc, name, sd_dir, True, record)
-        run_logged([cc, *our_flags, *inc, driver, "-L", sd_dir, "-lfalcon_q64", "-Wl,-rpath," + str(sd_dir),
+        run_logged([cc, *our_flags, *inc, driver, *library_objects(sd_dir), *EXE_LDFLAGS,
                     "-o", profile / "ours_scalar_decoder"])
         exes["ours_scalar_decoder"], libs["ours_scalar_decoder"] = profile / "ours_scalar_decoder", sd_dir / "libfalcon_q64.so"
         flags["ours_scalar_decoder"] = our_flags + ["-DFALCON_SCALAR_DECODER"]
     p = work / "pornin"
     pflags = common + off + ["-include", "immintrin.h", "-I", str(p)]
     p_objs = objects(cc, PORNIN_UNITS, p, pflags, profile / "pornin_objects")
-    run_logged([cc, *pflags, "-DPORNIN", driver, *p_objs, "-o", profile / "pornin"])
+    run_logged([cc, *pflags, "-DPORNIN", driver, *p_objs, *EXE_LDFLAGS, "-o", profile / "pornin"])
     exes["pornin"], flags["pornin"] = profile / "pornin", pflags[:-2]
     if "hybrid" in families:
         h = export(pornin_repo, PINS["pornin"], work / "hybrid")
@@ -194,7 +216,7 @@ def build(work, cc, name, families, diag_rounds, keys, pornin_repo):
         if sha(leaf) != sha(member):
             raise SystemExit("the leaf object differs from the one in our library")
         record["hybrid_leaf_object_sha256"] = sha(leaf)
-        run_logged([cc, *hflags, "-DPORNIN", driver, *h_objs, leaf, "-o", profile / "hybrid"])
+        run_logged([cc, *hflags, "-DPORNIN", driver, *h_objs, leaf, *EXE_LDFLAGS, "-o", profile / "hybrid"])
         exes["hybrid"], flags["hybrid"] = profile / "hybrid", hflags[:-4] + ["-I", "<ours>/implementation/c/src"]
         record["hybrid_diagnostics"] = hybrid_diagnostics(cc, work, profile, hflags, leaf, p_objs, pflags,
                                                           keys, diag_rounds, pornin_repo)
@@ -209,7 +231,7 @@ def build(work, cc, name, families, diag_rounds, keys, pornin_repo):
             archive = profile / (label + ".a")
             run_logged(["ar", "rcs", archive, *members])
             bobjs.append(archive)
-        run_logged([cc, *bflags, "-DBRAGA", "-I", b, driver, *bobjs, "-lm", "-o", profile / "braga"])
+        run_logged([cc, *bflags, "-DBRAGA", "-I", b, driver, *bobjs, *EXE_LDFLAGS, "-o", profile / "braga"])
         exes["braga"], flags["braga"] = profile / "braga", bflags
     return exes, libs, flags, record
 
@@ -248,6 +270,7 @@ def run(args):
             export(getattr(args, family), PINS[family], work / family)
         exes, libs, flags, build_record = build(work, cc, args.profile, families, args.diagnostic_rounds, keys,
                                                 args.pornin)
+        needed = {name: check_executable(path) for name, path in exes.items()}
         inputs, paths = {}, {}
         for n, k in keys:
             keydir = ours / "implementation/keys" / f"case_{n}_{k:02}"
@@ -314,7 +337,8 @@ def run(args):
             f"{t[0]} {t[1]} {t[2]} {i} {s}\n" for t in sorted(transcripts) if t[3] == family
             for i, s in enumerate(transcripts[t])).encode()).hexdigest() for family in families}
         report = dict(profile=args.profile, families=families, clock="CLOCK_THREAD_CPUTIME_ID", cpu=args.cpu,
-                      flags=flags, manifest=manifest(ours, cc, state, dict(build=build_record)),
+                      flags=flags, exe_ldflags=EXE_LDFLAGS, exe_needed=needed,
+                      manifest=manifest(ours, cc, state, dict(build=build_record)),
                       driver_sha256=sha(driver), keys=keys, seed=args.seed, passes=args.passes, rounds=args.rounds,
                       warmups=4, verified_timed=len(rows), verified_warmups=warmups,
                       decoder_control_identical_calls=identical, transcript_sha256=digests,

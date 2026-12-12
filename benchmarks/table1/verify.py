@@ -23,12 +23,30 @@ from statistics import median
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from measure import REQUIRED as SIGN_REQUIRED  # noqa: E402
+from measure import REQUIRED as SIGN_REQUIRED, check_dependencies  # noqa: E402
+from expand import EXPORTS  # noqa: E402
 
 EXPAND_REQUIRED = ("pornin", "ours", "braga")
 NAMES = {"braga": "CRYPTO (De Almeida Braga et al.)", "pornin": "Pornin", "hybrid": "Pornin+SamplerZAC",
          "ours": "Ours", "ours_scalar_decoder": "Ours, scalar decoder (control)"}
 HEADLINE = ("braga", "pornin", "ours")
+
+
+def verify_linking(summary, kind):
+    """Check the actual link commands and ELF records for every timed implementation."""
+    commands = [c["argv"] for c in summary["manifest"]["commands"]]
+    outputs = {Path(cmd[cmd.index("-o") + 1]).name: cmd for cmd in commands if "-o" in cmd and "-c" not in cmd}
+    for family in summary["families"]:
+        if kind == "sign":
+            cmd = outputs[family]
+            assert "-shared" not in cmd and any(a.endswith(".o") for a in cmd), family
+            assert not any(a.endswith(".so") or a == "-lfalcon_q64" for a in cmd), family
+            check_dependencies(family, summary["exe_needed"][family])
+        else:
+            cmd = outputs["libfalcon_q64.so" if family == "ours" else family + ".so"]
+            assert {"-shared", "-Wl,-z,defs", "-fvisibility=hidden"} <= set(cmd), family
+            assert set(summary["library_exports"][family]) == EXPORTS[family], family
+        assert {"-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections"} <= set(cmd), family
 
 
 def load(directory, kind, profile):
@@ -92,11 +110,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("results", type=Path)
     parser.add_argument("--allow-dirty", action="store_true")
+    parser.add_argument("--require-uniform-linking", action="store_true",
+                        help="Require the link commands and ELF checks introduced after the original campaign")
     args = parser.parse_args()
     table, summaries = {}, []
     for profile in ("scalar", "avx2"):
         for kind in ("expand", "sign"):
             summary, medians = load(args.results / f"{profile}-{kind}", kind, profile)
+            if args.require_uniform_linking or "exe_needed" in summary or "library_exports" in summary:
+                verify_linking(summary, kind)
             table[profile, kind] = medians
             summaries.append(summary)
         print("== portable (-march=x86-64, no auto-vectorization or SIMD paths)" if profile == "scalar"

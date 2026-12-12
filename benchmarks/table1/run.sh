@@ -42,5 +42,5 @@ for profile in scalar avx2; do
             --cc "$CC" --cpu "$CPU" --profile "$profile" $extra | tail -1
     done
 done
-python3 -B "$HERE/verify.py" "$W"
+python3 -B "$HERE/verify.py" "$W" --require-uniform-linking
 python3 -B "$HERE/decompose.py" "$W" --json "$W/decompose.json"
