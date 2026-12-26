@@ -1,9 +1,9 @@
 //! Rounding shared by the spectra and the tree, and the tree's normalized
 //! division.
 //!
-//! Every value that approximates a real number rounds once to nearest with
-//! ties up, R(x) = floor(x + 1/2). The tree quotient is a lower estimate
-//! within a few units.
+//! The rounding helpers use nearest with ties up, R(x) = floor(x + 1/2).
+//! Tree halving and normalization shifts round down. The normalized
+//! quotient is a lower estimate with the bound given below.
 
 /// Increment that implements R on a discarded fraction compared with one
 /// half: `above` if the fraction exceeds one half, `tie` if it equals one
@@ -38,8 +38,8 @@ pub(super) fn rounded_product(x: u128, t: u64) -> u128 {
 
 #[inline(always)]
 fn short_seed(d: u64) -> u64 {
-    // With v = d/2^63 in [1,2), r approximates 2^21/v by the line
-    // 24/17 - (8/17)v, within 121/2048. No constant is selected by d.
+    // With v = d/2^63 in [1,2), r/2^21 approximates 1/v using the line
+    // 24/17 - (8/17)v. The residual satisfies |1 - v*r/2^21| < 121/2048.
     let r = 2960685 - (((d >> 42) * 986895) >> 21);
     let x = d >> 28;
     let one = 1i64 << 35;
@@ -84,15 +84,17 @@ mod tests {
     }
 
     #[test]
-    fn normalized_quotient_is_a_close_lower_estimate() {
+    fn normalized_quotient_satisfies_the_strict_error_bound() {
         let check = |n: u128, d: u64| {
-            let exact = n / u128::from(d);
             let estimate = u128::from(normalized_quotient(n, d));
-            assert!(estimate <= exact, "{n} {d}");
-            // n/d - estimate < 1 + 12 n/(2^64 d), multiplied by 16 d.
-            let gap = exact - estimate;
-            assert!(gap <= 12 && gap * (u128::from(d) << 4) < (u128::from(d) << 4) + 12 * ((n >> 60) + 1),
-                    "{n} {d}");
+            let d = u128::from(d);
+            let product = estimate * d;
+            assert!(product <= n, "{n} {d}");
+            // The residual is integral, so n - estimate*d < d + 12*n/2^64
+            // is equivalent to comparison with the ceiling of the right side.
+            // Split n into limbs to avoid overflowing u128 in 12*n.
+            let extra = 12 * (n >> 64) + (12 * u128::from(n as u64)).div_ceil(1 << 64);
+            assert!(n - product < d + extra, "{n} {d}");
         };
         let top = 1u64 << 63;
         let mut state = 0x2545_f491_4f6c_dd1du64;

@@ -6,19 +6,19 @@
  * valid key; an altered F (failure after the first block); a failed first
  * allocation (after the header and the hashes are written); a failed
  * second allocation; a spectrum failure injected after both blocks are
- * allocated; and the caller-buffer entry point, which must not use the
- * heap. Usage: erase KEYS_DIRECTORY */
+ * allocated; and all 16 alignments of the caller buffer, with no heap
+ * allocation. Also check exact and oversized key buffers and the output
+ * of falcon_sign_prepared if either allocation fails.
+ * Usage: erase KEYS_DIRECTORY */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "falcon_q64.h"
+#include "candidate.h"
 
-size_t falcon_expanded_key_size(unsigned logn);
-void *__real_malloc(size_t size);
-void __real_free(void *block);
-int __real_q64_hybrid_spectrum(unsigned n, const int32_t *gram, const int32_t *cross,
-                               __int128 *diag, __int128 *root, __int128 *workspace);
+__typeof__(malloc) __real_malloc, __wrap_malloc;
+__typeof__(free) __real_free, __wrap_free;
+__typeof__(q64_hybrid_spectrum) __real_q64_hybrid_spectrum, __wrap_q64_hybrid_spectrum;
 
 enum { MAX_BLOCKS = 16 };
 static struct { void *block; size_t size; } live[MAX_BLOCKS];
@@ -74,6 +74,69 @@ static size_t load(const char *dir, unsigned n, uint8_t *buf, size_t cap)
 
 enum { SUFFIX = 16 };
 
+static int unchanged(const uint8_t *p, size_t len)
+{
+    for (size_t i = 0; i < len; ++i)
+        if (p[i] != 0x5a) return 0;
+    return 1;
+}
+
+/* Opening the key and allocating the signing workspace both precede the
+ * first attempt. Failure at either step leaves the signature untouched. */
+static int check_sign_allocations(const uint8_t *key, size_t len)
+{
+    uint8_t sig[1280], entropy[40] = {0};
+    memset(sig, 0x5a, sizeof sig);
+    int ok = 1;
+    for (int i = 1; i <= 2; ++i) {
+        allocated = 0;
+        fail_allocation = i;
+        tracking = 1;
+        size_t written = falcon_sign_prepared(key, len, NULL, 0, NULL, 0, entropy, sig, sizeof sig);
+        tracking = 0;
+        ok &= !written && allocated == i && unchanged(sig, sizeof sig);
+    }
+    fail_allocation = 0;
+    return ok;
+}
+
+/* The heap expansion in reference used an oversized output buffer. Opening
+ * takes the exact key length. Expansion accepts either output capacity. */
+static int check_workspace(unsigned logn, const uint8_t *sk, size_t sk_len,
+                           const uint8_t *reference, size_t len)
+{
+    size_t need = falcon_prepare_q64_tmp_size(logn);
+    if (need != 92 * ((size_t)1 << logn) + 16) return 0;
+    falcon_signing_key *exact = falcon_signing_key_new(reference, len);
+    falcon_signing_key *oversized = falcon_signing_key_new(reference, len + SUFFIX);
+    int ok = exact && !oversized;
+    falcon_signing_key_free(exact);
+    falcon_signing_key_free(oversized);
+
+    uint8_t *out = malloc(len + SUFFIX), *storage = malloc(need + 3 * SUFFIX);
+    if (!out || !storage) exit(2);
+    memset(out, 0x5a, len + SUFFIX);
+    ok &= !falcon_prepare_q64_tmp(sk, sk_len, out, len, storage, need - 1);
+    ok &= !falcon_prepare_q64_tmp(sk, sk_len, out, len - 1, storage, need);
+    ok &= unchanged(out, len + SUFFIX);
+    allocated = 0;
+    tracking = 1;
+    for (unsigned i = 0; i < 16; ++i) {
+        uint8_t *tmp = storage + SUFFIX + i;
+        memset(storage, 0x5a, need + 3 * SUFFIX);
+        memset(out, 0x5a, len + SUFFIX);
+        size_t capacity = i & 1 ? len + SUFFIX : len;
+        ok &= falcon_prepare_q64_tmp(sk, sk_len, out, capacity, tmp, need) == 1;
+        ok &= !memcmp(out, reference, len) && unchanged(out + len, SUFFIX);
+        ok &= unchanged(tmp - SUFFIX, SUFFIX) && unchanged(tmp + need, SUFFIX);
+    }
+    tracking = 0;
+    printf("n=%u caller buffer: 16 alignments, %zu bytes, %d heap blocks\n", 1u << logn, need, allocated);
+    free(storage);
+    free(out);
+    return ok && allocated == 0;
+}
+
 /* One expansion with the heap tracked, into a buffer of out_len + SUFFIX
  * bytes. `blocks` is the expected number of allocation attempts, `freed`
  * the expected number of blocks freed. */
@@ -99,16 +162,21 @@ static int run(const char *what, const uint8_t *sk, size_t sk_len, uint8_t *out,
 int main(int argc, char **argv)
 {
     if (argc != 2) { fprintf(stderr, "usage: erase KEYS_DIRECTORY\n"); return 2; }
-    int ok = 1;
+    int ok = !falcon_expanded_key_size(8) && !falcon_expanded_key_size(11)
+          && !falcon_prepare_q64_tmp_size(8) && !falcon_prepare_q64_tmp_size(11);
     for (unsigned logn = 9; logn <= 10; logn++) {
         unsigned n = 1u << logn;
         static uint8_t sk[4096];
         size_t sk_len = load(argv[1], n, sk, sizeof sk);
         size_t out_len = falcon_expanded_key_size(logn);
+        if (out_len != (logn == 9 ? 19561u : 41065u)) return 1;
         uint8_t *out = malloc(out_len + SUFFIX);
+        if (!out) return 2;
         char label[64];
         snprintf(label, sizeof label, "n=%u valid key", n);
         ok &= run(label, sk, sk_len, out, out_len, 1, 2, 2);
+        ok &= check_workspace(logn, sk, sk_len, out, out_len);
+        ok &= check_sign_allocations(out, out_len);
         /* A flipped bit of F: the key fails the G range or the determinant
          * check, after the first allocation. */
         size_t field = n * (logn == 9 ? 6 : 5) / 8;
@@ -127,15 +195,6 @@ int main(int argc, char **argv)
         snprintf(label, sizeof label, "n=%u failure after both blocks", n);
         ok &= run(label, sk, sk_len, out, out_len, 0, 2, 2);
         fail_spectrum = 0;
-        size_t tmp_len = falcon_prepare_q64_tmp_size(logn);
-        void *tmp = malloc(tmp_len);
-        allocated = 0;
-        tracking = 1;
-        int got = falcon_prepare_q64_tmp(sk, sk_len, out, out_len, tmp, tmp_len);
-        tracking = 0;
-        printf("n=%u caller buffer: result %d, %d heap blocks\n", n, got, allocated);
-        ok &= got == 1 && allocated == 0;
-        free(tmp);
         free(out);
     }
     puts(ok ? "heap-clearing test passed" : "heap-clearing test FAILED");

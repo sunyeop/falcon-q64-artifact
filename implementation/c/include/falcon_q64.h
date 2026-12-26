@@ -22,53 +22,53 @@
  * where 14*n covers h, f and F (4*n) and the root components, a signed
  * Q16.64 cell of 10 bytes each (10*n). The first byte is 0x70 + logn.
  *
- * Buffers: no buffer passed to a call may overlap another buffer of the
- * same call, and none may be read or modified by the caller or another
- * thread before the call returns. Overlap is not detected; the result is
- * then undefined. The cases that break: the expansion writes into out
- * before it has read all of sk, and into tmp while it reads sk and writes
- * out; the signer writes the salt of each attempt into sig while it still
- * reads the expanded key, msg, ctx and entropy, and clears tmp after the
- * signature is complete. Before a call returns, out and sig hold
- * intermediate values (for example the salts of rejected attempts).
+ * All buffers in one call must be pairwise disjoint, including the
+ * borrowed expanded key. Overlap is unchecked and gives undefined results.
+ * The caller and other threads must leave the buffers untouched until
+ * the call returns. Expansion writes out while it still reads sk. Signing
+ * writes each attempt's salt into sig and clears the used part of tmp
+ * after the final attempt.
  */
 
-/* All expansion entry points return 1 on success and 0 on failure. The
- * expanded key is written directly into out, a buffer separate from sk
- * (see Buffers above); if the arguments are rejected, out is not written,
- * and if anything fails after that, including an allocation, the first
- * expanded-key-length bytes of out are cleared. falcon_prepare_q64 clears
- * its heap temporaries before freeing them. */
+/* Serialized key length in bytes, or 0 unless logn is 9 or 10. */
+size_t falcon_expanded_key_size(unsigned logn);
+
+/* Both expansion functions return 1 on success and 0 on failure. out_len
+ * is the buffer capacity and must be at least falcon_expanded_key_size(logn).
+ * Rejected arguments leave out untouched. A later failure, including a
+ * failed allocation, clears the expanded-key bytes. Neither function writes
+ * beyond this length. falcon_prepare_q64 clears its heap temporaries before
+ * freeing them. */
 int falcon_prepare_q64(const uint8_t *sk, size_t sk_len, uint8_t *out, size_t out_len);
 
 /* The same expansion with caller-provided working memory and no heap call.
- * falcon_prepare_q64_tmp_size gives the required length, or 0 if the degree
- * is unsupported. tmp may have any alignment, must not overlap sk or out,
- * and holds secret-dependent values on return. */
+ * falcon_prepare_q64_tmp_size returns 92*2^logn + 16 bytes, or 0 for an
+ * unsupported degree. tmp_len must be at least this length. tmp may have
+ * any alignment and holds secret-dependent values on return. */
 size_t falcon_prepare_q64_tmp_size(unsigned logn);
 int falcon_prepare_q64_tmp(const uint8_t *sk, size_t sk_len, uint8_t *out, size_t out_len,
                            void *tmp, size_t tmp_len);
 
 typedef struct falcon_signing_key falcon_signing_key;
 
-/* The expanded key must stay valid and must not be modified until
- * falcon_signing_key_free; it is read by every signing call, so it must not
- * overlap the sig or tmp buffer of any of them. */
+/* len must equal falcon_expanded_key_size(logn), even if the buffer has
+ * spare capacity. The constructor returns NULL if opening the key fails.
+ * Keep the expanded key valid and unchanged until falcon_signing_key_free. */
 falcon_signing_key *falcon_signing_key_new(const uint8_t *expanded, size_t len);
 void falcon_signing_key_free(falcon_signing_key *key);
 
-/* Signing with caller-provided working memory and no heap call. The caller
- * supplies 40 fresh random bytes for each call. tmp_len must be at least
+/* All signing functions require 40 fresh random bytes per call. ctx_len
+ * may be at most 255 bytes. ctx and msg may be NULL only when their
+ * respective lengths are zero. sig_len is the capacity, at least 666 bytes
+ * for degree 512 or 1280 for degree 1024. The functions return the signature
+ * length on success and 0 on failure. Rejected arguments leave sig untouched.
+ * Failure after signing starts clears the signature bytes. Bytes beyond the
+ * signature length are never written.
+ *
+ * falcon_sign_tmp makes no heap calls. tmp_len must be at least
  * falcon_sign_tmp_size(logn) = 34*2^logn + 31 bytes (0 for an unsupported
- * degree); tmp may have any alignment, the signer aligns it to 32 bytes and
- * clears the part it used before returning. sig_len is the buffer capacity,
- * at least 666 for degree 512 or 1280 for degree 1024; the signature is
- * written directly into sig. sig, tmp, the expanded key, msg, ctx and
- * entropy must be pairwise disjoint (see Buffers above): a sig inside tmp
- * would be erased with tmp. Returns the signature length, or zero on failure. If the
- * arguments are rejected, sig is not written; if signing fails after that,
- * the first 666 or 1280 bytes of sig are cleared. Bytes beyond the signature
- * length are never written. */
+ * degree). tmp may have any alignment. The signer aligns it to 32 bytes
+ * and clears the part it used before returning. */
 size_t falcon_sign_tmp_size(unsigned logn);
 size_t falcon_sign_tmp(const falcon_signing_key *key, const void *ctx, size_t ctx_len, const void *msg,
                        size_t msg_len, const uint8_t entropy[40], uint8_t *sig, size_t sig_len,
@@ -79,7 +79,8 @@ size_t falcon_sign_tmp(const falcon_signing_key *key, const void *ctx, size_t ct
 size_t falcon_sign(const falcon_signing_key *key, const void *ctx, size_t ctx_len, const void *msg, size_t msg_len,
                    const uint8_t entropy[40], uint8_t *sig, size_t sig_len);
 
-/* Opens the expanded key, signs and closes it. */
+/* Opens the expanded key, signs and closes it. len is the exact serialized
+ * key length. Failure to open the key or allocate workspace leaves sig untouched. */
 size_t falcon_sign_prepared(const uint8_t *expanded, size_t len, const void *ctx, size_t ctx_len, const void *msg,
                             size_t msg_len, const uint8_t entropy[40], uint8_t *sig, size_t sig_len);
 #endif

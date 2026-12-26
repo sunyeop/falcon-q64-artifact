@@ -81,8 +81,9 @@ def make_ours(work, cc, name, build_dir, scalar_decoder, record, *, sampler="sha
             f"SAMPLER={sampler}", f"SCALAR_DECODER={int(scalar_decoder)}",
             "CFLAGS=" + " ".join(common), "KEYS=" + str(work / "ours/implementation/keys")]
     run_logged(argv + ["all"])
-    test = subprocess.run([*map(str, argv), "-s", "test"], check=True, capture_output=True, text=True)
-    record.setdefault("self_test", {})[build_dir.name] = test.stdout.splitlines()[-1]
+    test = run_logged(argv + ["test"])
+    record.setdefault("self_test", {})[build_dir.name] = next(
+        line for line in test.splitlines() if line.startswith("self-test passed:"))
 
 
 def library_objects(build_dir):
@@ -127,7 +128,7 @@ def hybrid_diagnostics(cc, work, profile, hflags, leaf, p_objs, pflags, keys, ro
     expanded-key comparison and verifies its own signatures."""
     h = work / "hybrid"
     src = work / "ours/implementation/c/src"
-    diag = HERE / "hybrid_diag.c"
+    diag = work / "ours/benchmarks/table1/hybrid_diag.c"
     dtree = export(pornin_repo, PINS["pornin"], profile / "hybrid_diag_tree")
     pornin_samplerzac.apply(dtree)
     patched = pornin_samplerzac.apply_diagnostics(dtree)
@@ -161,7 +162,7 @@ def hybrid_diagnostics(cc, work, profile, hflags, leaf, p_objs, pflags, keys, ro
     if not same_keys:
         raise SystemExit("the Pornin+SamplerZAC patch changed Pornin's expanded keys")
     trace = hybrid_check.check_trace(h_trace, h_stream, keydir, keys, rounds, False)
-    forced_reports, f_stream, f_trace = run("hybrid_diag", 2, "hybrid_forced", 1)
+    _, f_stream, f_trace = run("hybrid_diag", 2, "hybrid_forced", 1)
     forced = hybrid_check.check_trace(f_trace, f_stream, keydir, keys, 2, True)
     cases = profile / "hybrid_cases.txt"
     expected = hybrid_check.make_cases(cases)
@@ -253,9 +254,18 @@ def run(args):
     out.mkdir(parents=True, exist_ok=True)
     if any((out / f).exists() for f in ("summary.json", "signatures.csv.gz")):
         raise SystemExit("Choose a fresh output directory")
-    cc = str(Path(shutil.which(args.cc)).resolve())
+    compiler = shutil.which(args.cc)
+    if compiler is None:
+        raise SystemExit(f"Compiler not found: {args.cc}")
+    cc = str(Path(compiler).resolve())
     keys = [tuple(k) for k in REFERENCE["keys"]]
     families = tuple(args.families)
+    if min(args.passes, args.rounds, args.diagnostic_rounds) < 1:
+        raise SystemExit("Passes, rounds and diagnostic rounds must be positive")
+    if len(set(families)) != len(families):
+        raise SystemExit("Each signing family can be selected only once")
+    if "ours_scalar_decoder" in families and "ours" not in families:
+        raise SystemExit("The decoder control requires the ours signer")
     if args.profile == "scalar" and "ours_scalar_decoder" in families:
         raise SystemExit("ours_scalar_decoder is a control of the AVX2 profile")
     with TemporaryDirectory(prefix="falcon-table1-sign-") as temp:
@@ -362,7 +372,7 @@ if __name__ == "__main__":
     parser.add_argument("--profile", choices=sorted(PROFILES), default="scalar")
     parser.add_argument("--families", nargs="+", choices=FAMILIES, default=None)
     parser.add_argument("--allow-dirty", action="store_true",
-                        help="Allow uncommitted code (test runs only; results are not recorded)")
+                        help="Allow uncommitted code and mark the results as a test run")
     parsed = parser.parse_args()
     if parsed.families is None:
         parsed.families = list(REQUIRED[parsed.profile])

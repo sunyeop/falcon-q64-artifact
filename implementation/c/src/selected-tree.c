@@ -135,7 +135,7 @@ static void q64_descend(const q64_tree_config *cfg, const q64_i128 *vals,
         q64_put_word(cfg->nodes + (size_t)8 * (offset + j), (q64_u128)gamma);
     }
 
-    /* The children share their scratch. Across a path the sizes sum to n-1. */
+    /* The children reuse the same scratch. A path needs fewer than n words. */
     q64_descend(cfg, left, half, 2 * path, depth + 1, work + len);
     q64_descend(cfg, right, half, 2 * path + 1, depth + 1, work + len);
 }

@@ -15,6 +15,8 @@ from public_signature import run as check_public
 
 
 HERE = Path(__file__).resolve().parent
+RUST_DUMPS = {"table_dump::dump_tables_and_conversion",
+              "preparation::strict_spectrum::oracle::selfadj_word_oracle"}
 
 
 def bind(lib, name, result, *args):
@@ -50,13 +52,16 @@ def c_comparisons(code, library, rust_bytes, sampler):
                 case = code/"keys"/f"case_{n}_{index:02}"
                 sk, pk = [(case/f"{kind}_{n}.bin").read_bytes() for kind in ("key","public")]
                 out = ct.create_string_buffer(key_len)
-                assert prepare(sk, len(sk), out, key_len) == 1
-                assert rust.read(key_len) == out.raw, (library, n, index, "rust-key")
+                if prepare(sk, len(sk), out, key_len) != 1:
+                    raise RuntimeError(f"{library}: expansion failed for {case.name}")
+                rust_key = rust.read(key_len)
+                assert rust_key == out.raw, (library, n, index, "rust-key")
                 key_hash.update(out.raw)
                 for off in offsets:
                     scratch = ct.create_string_buffer(scratch_len + off)
                     other = ct.create_string_buffer(key_len)
-                    assert prepare_tmp(sk,len(sk),other,key_len,ct.byref(scratch,off),scratch_len) == 1
+                    if prepare_tmp(sk, len(sk), other, key_len, ct.byref(scratch, off), scratch_len) != 1:
+                        raise RuntimeError(f"{library}: expansion failed for {case.name} at offset {off}")
                     assert other.raw == out.raw, (library,n,index,"caller-workspace",off)
                 key = load_key(out, key_len)
                 assert key
@@ -64,12 +69,15 @@ def c_comparisons(code, library, rust_bytes, sampler):
                     msg = bytes((31*rd+7*index+j) % 256 for j in range(8))
                     entropy = bytes((67*rd+17*index+103*j+logn+1) % 256 for j in range(40))
                     sig, one = ct.create_string_buffer(sig_len), ct.create_string_buffer(sig_len)
-                    assert sign(key,None,0,msg,len(msg),entropy,sig,sig_len) == sig_len
-                    assert sign_once(out,key_len,None,0,msg,len(msg),entropy,one,sig_len) == sig_len
+                    if sign(key, None, 0, msg, len(msg), entropy, sig, sig_len) != sig_len:
+                        raise RuntimeError(f"{library}: signing failed for {case.name} round {rd}")
+                    if sign_once(out, key_len, None, 0, msg, len(msg), entropy, one, sig_len) != sig_len:
+                        raise RuntimeError(f"{library}: one-shot signing failed for {case.name} round {rd}")
                     assert sig.raw == one.raw, (library,n,index,rd,"one-shot")
                     rust_signature = rust.read(sig_len)
                     assert sig.raw == rust_signature, (library,n,index,rd,"rust-signature")
-                    assert verify(sig,sig_len,pk,len(pk),None,0,b"\0",msg,len(msg)) == 1
+                    if verify(sig, sig_len, pk, len(pk), None, 0, b"\0", msg, len(msg)) != 1:
+                        raise RuntimeError(f"{library}: verification failed for {case.name} round {rd}")
                     sig_hash.update(sig.raw)
                 free_key(key)
             kd, sd = key_hash.hexdigest(32), sig_hash.hexdigest(32)
@@ -77,7 +85,8 @@ def c_comparisons(code, library, rust_bytes, sampler):
             assert sd == expected["signatures",n]
             records[str(n)] = {"expanded":8, "signatures":32, "expanded_keys_shake256":kd,
                                "signatures_shake256":sd, "tmp_size":scratch_len}
-        assert not rust.read(1), "unexpected trailing Rust output"
+        if rust.read(1):
+            raise RuntimeError("Unexpected trailing Rust output")
     return {"workspace_offsets":list(offsets), "comparisons":records}
 
 
@@ -115,7 +124,7 @@ def main(args):
             profiles.append("auto")
         def cbuild(profile):
             out = work / ("scalar" if profile == "0" else "avx2")
-            make = ["make", "-j2", "CC="+cc, "SIMD="+profile, "SAMPLER="+args.sampler,
+            make = ["make", "-j2", "CC="+cc, "SIMD="+profile, "SCALAR_DECODER=0", "SAMPLER="+args.sampler,
                     "KEYS="+str(code/"keys")]
             command([*make, "BUILD="+str(out), "test", str(out/"libfalcon_q64.so")], code/"c")
             if args.sanitizers:
@@ -126,7 +135,10 @@ def main(args):
                     flags += " -march=x86-64 -fno-vectorize -fno-slp-vectorize"
                 else:
                     flags += " -march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize"
-                command([*make, "BUILD="+str(out)+"-sanitized", "CFLAGS="+flags, "test"], code/"c")
+                sanitized = work / (out.name + "-sanitized")
+                dump = sanitized / "table_dump"
+                command([*make, "BUILD="+str(sanitized), "CFLAGS="+flags, "test", str(dump)], code/"c")
+                command([dump, sanitized / "tables.txt"], code/"c")
             return out
         with ThreadPoolExecutor(max_workers=len(profiles)+1) as pool:
             builds = {mode:pool.submit(cbuild, mode) for mode in profiles}
@@ -135,8 +147,11 @@ def main(args):
             test_log = tests.result()
         pattern = r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored"
         counts = re.findall(pattern, test_log)
-        if not counts or any(int(failures) or int(ignored) for _, failures, ignored in counts):
-            raise RuntimeError("Missing Rust tests, failures, or ignored cases")
+        ignored = set(re.findall(r"^test (\S+) \.\.\. ignored\b", test_log, re.MULTILINE))
+        passed = sum(int(n) for n, _, _ in counts)
+        if (not passed or any(int(failures) for _, failures, _ in counts)
+                or ignored != RUST_DUMPS or sum(int(n) for _, _, n in counts) != len(RUST_DUMPS)):
+            raise RuntimeError(f"Missing Rust tests, failures, or unexpected ignored tests:\n{test_log}")
         transcript = work / "rust.raw"
         (crate / "examples").mkdir(exist_ok=True)
         shutil.copyfile(HERE / "kat_dump.rs", crate / "examples/kat_dump.rs")
@@ -153,13 +168,14 @@ def main(args):
         if "auto" not in profiles:
             print("AVX2 comparison omitted (scalar-only selection or host lacks x86-64-v3)")
         report = {"sampler":args.sampler, "profiles":list(results),
-                  "native_rust_tests":sum(int(n) for n, _, _ in counts),
+                  "native_rust_tests":passed, "rust_dumps_skipped":sorted(ignored),
                   "sanitized_c_known_answers":args.sanitizers,
+                  "sanitized_c_table_dump":args.sanitizers,
                   "transcript_sha256":hashlib.sha256(transcript.read_bytes()).hexdigest(),
                   "comparisons":results}
         if args.json:
             args.json.write_text(json.dumps(report, indent=2)+"\n")
-        print(f"Rust release tests passed: {report['native_rust_tests']}")
+        print(f"Rust release tests passed: {passed} ({len(ignored)} dump tests skipped here)")
         print("Rust transcript SHA-256:", report["transcript_sha256"])
 
 
@@ -169,7 +185,7 @@ if __name__ == "__main__":
                         help="Select the same sampler in C and Rust (default shared)")
     parser.add_argument("--cc", default=os.environ.get("CC", "cc"))
     parser.add_argument("--scalar-only", action="store_true", help="Omit the x86-64-v3 path")
-    parser.add_argument("--sanitizers", action="store_true", help="Also run C known answers with ASan and UBSan")
+    parser.add_argument("--sanitizers", action="store_true", help="Run C tests and the table dump with ASan and UBSan")
     parser.add_argument("--json", type=Path, help="Save the full comparison record")
     main(parser.parse_args())
 

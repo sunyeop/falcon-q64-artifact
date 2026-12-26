@@ -10,6 +10,9 @@ from pathlib import Path
 
 Q = 12289
 
+if not __debug__:
+    raise RuntimeError("Use Python with assertions enabled")
+
 
 def transform(values, root):
     if len(values) == 1:
@@ -95,7 +98,8 @@ def run(lib, keys):
         pk = (folder / f"public_{n}.bin").read_bytes()
         length = 105 + 14 * n + 8 * (n + (logn - 1) * n // 4)
         out = c.create_string_buffer(length)
-        assert lib.falcon_prepare_q64(sk, len(sk), out, length) == 1
+        if lib.falcon_prepare_q64(sk, len(sk), out, length) != 1:
+            raise RuntimeError(f"Expansion failed for {folder.name}")
         key = lib.falcon_signing_key_new(out, length)
         assert key
         try:
@@ -105,7 +109,8 @@ def run(lib, keys):
                 entropy = bytes((k + 9 * j) % 256 for k in range(40))
                 expected = {512: 666, 1024: 1280}[n]
                 sig = c.create_string_buffer(b"~" * (expected + 8), expected + 8)
-                assert lib.falcon_sign(key, ctx, clen, msg, mlen, entropy, sig, len(sig)) == expected
+                if lib.falcon_sign(key, ctx, clen, msg, mlen, entropy, sig, len(sig)) != expected:
+                    raise RuntimeError(f"Signing failed for {folder.name}, test {j}")
                 assert sig.raw[expected:] == b"~" * 8
                 verify(sk, pk, ctx, msg, entropy, sig.raw[:expected])
                 verified += 1

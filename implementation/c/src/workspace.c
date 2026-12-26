@@ -11,9 +11,21 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#if defined(__x86_64__) || defined(__i386__)
-#include <immintrin.h>
-#endif
+
+enum { Q64_NTT_BUFFERS = 4, Q64_ALIGNMENT = 16 };
+
+/* Both blocks are multiples of 16 bytes at either supported degree. */
+static size_t ntt_block_bytes(size_t n)
+{
+    /* Four transforms followed by h, f and g. */
+    return n * (Q64_NTT_BUFFERS * sizeof(uint32_t) + sizeof(uint16_t) + 2 * sizeof(int8_t));
+}
+
+static size_t word_block_bytes(size_t n)
+{
+    /* Diagonal, root, and the spectrum workspace reused by the tree. */
+    return (n / 2 + n + 3 * n) * sizeof(__int128);
+}
 
 struct q64_arena { unsigned char *next; size_t left; };
 static _Thread_local struct q64_arena *q64_arena;
@@ -23,9 +35,6 @@ static void *q64_take(size_t size)
     struct q64_arena *arena = q64_arena;
     if (!arena)
         return malloc(size);
-    if (size > SIZE_MAX - 15)
-        return NULL;
-    size = (size + 15) & ~(size_t)15;
     if (size > arena->left)
         return NULL;
     void *block = arena->next;
@@ -46,19 +55,15 @@ static void q64_release_secret(void *block, size_t size)
 
 #include "candidate_hybrid.c"
 
-enum { Q64_NTT_BUFFERS = 4 };
-
 /* Bytes of working memory for an expansion, or 0 for an unsupported degree.
- * The value covers the transform block, the fixed-point words, and the
- * padding needed to align a buffer of any address. */
+ * Reserve a full alignment unit so consecutive buffers have the same
+ * alignment, even when the first buffer starts at an arbitrary address. */
 size_t falcon_prepare_q64_tmp_size(unsigned logn)
 {
     if (falcon_expanded_key_size(logn) == 0)
         return 0;
     const size_t n = (size_t)1 << logn;
-    const size_t transforms = (Q64_NTT_BUFFERS * sizeof(uint32_t) + 4) * n;
-    const size_t words = (7 * n + n / 2) * sizeof(__int128);
-    return 16 + ((transforms + 15) & ~(size_t)15) + words;
+    return ntt_block_bytes(n) + word_block_bytes(n) + Q64_ALIGNMENT;
 }
 
 /* Same result as falcon_prepare_q64. The buffer tmp holds secret-dependent
@@ -71,7 +76,7 @@ int falcon_prepare_q64_tmp(const uint8_t *sk, size_t sk_len,
     const size_t need = falcon_prepare_q64_tmp_size(sk[0] - 80u);
     if (need == 0 || tmp_len < need)
         return 0;
-    const size_t skip = (size_t)(-(uintptr_t)tmp & 15);
+    const size_t skip = (size_t)(-(uintptr_t)tmp & (Q64_ALIGNMENT - 1));
     struct q64_arena arena = {(unsigned char *)tmp + skip, tmp_len - skip};
     struct q64_arena *outer = q64_arena;
     q64_arena = &arena;

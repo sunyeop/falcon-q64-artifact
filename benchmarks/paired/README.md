@@ -1,11 +1,11 @@
 # Expanded-key signing in C and Rust
 
 Run from the repository root on Linux x86-64 with Clang 18, a Rust 1.100
-toolchain and a local clone of Pornin's c-fn-dsa containing the revision
-pinned in ../table1/inputs.json. The output directory must be new and
+toolchain and a local clone of [Pornin's fixed-point signer](https://github.com/pornin/c-fn-dsa-fx32.64)
+containing the revision pinned in [inputs.json](../table1/inputs.json). The output directory must be new and
 outside this repository.
 
-    python3 -B benchmarks/paired/compare.py --pornin /path/to/c-fn-dsa \
+    python3 -B benchmarks/paired/compare.py --pornin /path/to/c-fn-dsa-fx32.64 \
         --cpu 3 --passes 20 --out ../paired-signing
 
 Each profile compares Pornin's expanded-key C signer with both SamplerZAC

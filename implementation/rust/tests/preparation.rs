@@ -35,8 +35,7 @@ fn caller_workspace_gives_the_same_keys_and_ignores_earlier_contents() {
             .map(|i| fs::read(fixtures.join(format!("case_{n}_{i:02}/key_{n}.bin"))).unwrap())
             .collect();
         let expected: Vec<Vec<u8>> = keys.iter().map(|k| prepare_key_q64(k).unwrap()).collect();
-        // A key whose determinant check fails after f, g, F and part of the
-        // expanded key have been written.
+        // Alter F so expansion fails after writing part of the key.
         let mut broken = keys[0].clone();
         let field = n * if n == 512 { 6 } else { 5 } / 8;
         broken[1 + 2 * field + 1] ^= 1;
@@ -61,29 +60,35 @@ fn caller_workspace_gives_the_same_keys_and_ignores_earlier_contents() {
 }
 
 #[test]
-fn altered_and_short_keys() {
+fn expansion_rejects_short_keys_and_altered_polynomials() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../keys/case_512_00");
-    let mut raw = fs::read(dir.join("key_512.bin")).unwrap();
+    let raw = fs::read(dir.join("key_512.bin")).unwrap();
     assert!(prepare_key_q64(&raw[..5]).is_none());
-    // F = 0 gives G = 0, which passes the range checks but not fG - gF = q.
-    let mut zero_f = raw.clone();
-    zero_f[1 + 768..1 + 768 + 512].fill(0);
-    assert!(prepare_key_q64(&zero_f).is_none());
-    // The stored hash of the public key is copied without being recomputed,
-    // as in the C library.
-    let mut hash = raw.clone();
-    let last = hash.len() - 1;
-    hash[last] ^= 0x10;
-    let expanded = prepare_key_q64(&hash).unwrap();
-    assert_eq!(&expanded[expanded.len() - 104..expanded.len() - 40], &hash[hash.len() - 64..]);
-    // A flipped bit of F changes G = F g/f mod q; the key fails the G range or
-    // the determinant check.
-    raw[1 + 768 + 1] ^= 1;
-    assert!(prepare_key_q64(&raw).is_none());
-    // Constant f and g are rejected by the norm bound or as non-invertible f.
+    let big_f_start = 1 + 2 * (512 * 6 / 8);
+    // F = 0 gives G = 0, so fG - gF cannot equal q.
+    let mut zero_big_f = raw.clone();
+    zero_big_f[big_f_start..big_f_start + 512].fill(0);
+    assert!(prepare_key_q64(&zero_big_f).is_none());
+    let mut flipped_big_f = raw.clone();
+    flipped_big_f[big_f_start + 1] ^= 1;
+    assert!(prepare_key_q64(&flipped_big_f).is_none());
+    // Repeat a byte across the packed f and g fields, preserving F.
     for byte in [0, 0x55, 0x99, 0xff] {
-        raw[1..1 + 768].fill(byte);
-        assert!(prepare_key_q64(&raw).is_none());
+        let mut repeated = raw.clone();
+        repeated[1..big_f_start].fill(byte);
+        assert!(prepare_key_q64(&repeated).is_none(), "byte {byte:#04x}");
     }
+}
+
+#[test]
+fn expansion_copies_the_stored_public_key_hash() {
+    let mut raw = *include_bytes!("../../keys/case_512_00/key_512.bin");
+    let mut expected = prepare_key_q64(&raw).unwrap();
+    // Change only the last hash byte. The expanded key ends in this hash
+    // followed by the 40-byte seed derived from f and g.
+    *raw.last_mut().unwrap() ^= 0x10;
+    let last_hash_byte = expected.len() - 41;
+    expected[last_hash_byte] ^= 0x10;
+    assert_eq!(prepare_key_q64(&raw).unwrap(), expected);
 }

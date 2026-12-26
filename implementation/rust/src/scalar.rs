@@ -1,6 +1,9 @@
+/// Polynomial degree supported by the signer.
 #[derive(Clone, Copy)]
 pub enum Degree {
+    /// Degree 512 (`logn = 9`).
     N512,
+    /// Degree 1024 (`logn = 10`).
     N1024,
 }
 

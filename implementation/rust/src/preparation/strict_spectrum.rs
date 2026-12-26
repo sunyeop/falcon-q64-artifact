@@ -285,7 +285,7 @@ fn bad_gram(gram: i128) -> u64 {
 const SEED_32_17_FRACTION: u64 = 0xE1E1_E1E1_E1E1_E1E2;
 const SEED_48_17: u128 = 0x2_D2D2_D2D2_D2D2_D2D3;
 
-/// The reciprocal x = low + 2^64 high (about 1/t, in [1, 2 + 2^-60]) and the
+/// The reciprocal x = high + low / 2^64 (about 1/t, in [1, 2 + 2^-60]) and the
 /// shift e of an admitted Gram word, as the C `q64_newton_root`.
 struct RootReciprocal {
     low: u64,
@@ -296,8 +296,8 @@ struct RootReciprocal {
 /// Pornin's normalized Newton reciprocal, as the C `newton_root_prepare`:
 /// e = bit_length(floor(a')) in [5, 24] for an admitted a' in (16, 2^24),
 /// t = floor_u(a' / 2^e) in [1/2, 1), x = 48/17 - R(32/17 t), then five
-/// times x <- x + R((1 - R(x t)) x). No branch depends on a'; e is a count
-/// of leading zeros, used only as a shift amount.
+/// times x <- x + R((1 - R(x t)) x). The bit length e is used only as a
+/// shift amount. No branch depends on a'.
 #[inline]
 fn root_reciprocal(denominator: u128) -> RootReciprocal {
     let half = 1u128 << 63;
@@ -475,10 +475,8 @@ mod rx_forms {
     }
 }
 
-/// Word oracle of validation/selfadj_oracle.py: reads the cases of
-/// $FALCON_SELFADJ_CASES (the input format of c/test/selfadj_dump.c) and
-/// writes the results to $FALCON_SELFADJ_RESULTS. Without these variables
-/// (a plain `cargo test`) it returns at once; the script compares the words.
+/// Export words for comparison by `validation/selfadj_oracle.py`. The script
+/// supplies input cases in the format used by `c/test/selfadj_dump.c`.
 #[cfg(test)]
 mod oracle {
     extern crate std;
@@ -494,10 +492,10 @@ mod oracle {
     }
 
     #[test]
+    #[ignore = "run by validation/selfadj_oracle.py"]
     fn selfadj_word_oracle() {
-        let (Ok(cases), Ok(results)) = (env::var("FALCON_SELFADJ_CASES"), env::var("FALCON_SELFADJ_RESULTS")) else {
-            return;
-        };
+        let cases = env::var_os("FALCON_SELFADJ_CASES").expect("missing FALCON_SELFADJ_CASES");
+        let results = env::var_os("FALCON_SELFADJ_RESULTS").expect("missing FALCON_SELFADJ_RESULTS");
         let cases = fs::read_to_string(cases).unwrap();
         let mut out = String::new();
         for line in cases.lines() {

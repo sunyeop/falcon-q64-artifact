@@ -37,12 +37,16 @@ Usage: python3 -B validation/selfadj_oracle.py [--cc gcc clang-18] [--random 64]
 Part 2 needs python-flint (checks/requirements.txt).
 """
 import argparse
+import math
 import os
 import random
 import re
 import subprocess
 import tempfile
 from pathlib import Path
+
+if not __debug__:
+    raise RuntimeError("Use Python with assertions enabled")
 
 ROOT = Path(__file__).resolve().parent.parent
 C = ROOT / "implementation/c"
@@ -308,7 +312,6 @@ def cases(count, rng):
             polys.append(gram(f, g)[:n // 2])
         hn = n // 2
         polys += [[BOUND] * hn, [-BOUND] * hn, [BOUND * (-1) ** k for k in range(hn)], [BOUND] + [0] * (hn - 1)]
-        import math
         for _ in range(4):
             j = rng.randrange(hn)
             th = math.pi * (4 * j + 1) / n
@@ -339,7 +342,10 @@ def slot_order(build):
     import ctypes
     ctx.prec = 160
     lib = ctypes.CDLL(str(build / "libfalcon_q64.so"))
+    lib.falcon_expanded_key_size.argtypes = [ctypes.c_uint]
     lib.falcon_expanded_key_size.restype = ctypes.c_size_t
+    lib.falcon_prepare_q64.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_size_t]
+    lib.falcon_prepare_q64.restype = ctypes.c_int
     worst_a = worst_root = 0.0
     for n in (512, 1024):
         hn, bits = n // 2, (n // 2).bit_length() - 1
@@ -354,7 +360,8 @@ def slot_order(build):
             b = [x + y for x, y in zip(negacyclic(big_f, adjoint(f)), negacyclic(big_g, adjoint(g)))]
             words = selfadj(a[:hn])
             out = ctypes.create_string_buffer(size)
-            assert lib.falcon_prepare_q64(raw, len(raw), out, size) == 1
+            if lib.falcon_prepare_q64(raw, len(raw), out, size) != 1:
+                raise RuntimeError(f"Expansion failed for degree {n}, key {index}")
             cells = out.raw[1 + 4 * n:1 + 14 * n]
             root = [int.from_bytes(cells[10 * i:10 * i + 10], "little", signed=True) for i in range(n)]
             for j in range(hn):
@@ -391,25 +398,28 @@ def main():
         tmp = Path(tmp)
         (tmp / "cases.txt").write_text("\n".join(lines) + "\n")
         build0 = None
-        for cc in a.cc:
+        for index, cc in enumerate(a.cc):
             for simd in ("0", "auto"):
-                build = tmp / f"{cc}-{simd}"
-                run(["make", "-s", "-j8", "-C", str(C), f"CC={cc}", f"SIMD={simd}", f"BUILD={build}",
+                build = tmp / f"c-{index}-{simd}"
+                run(["make", "-s", "-j8", "-C", str(C), f"CC={cc}", f"SIMD={simd}",
+                     "SCALAR_DECODER=0", "SAMPLER=shared", f"BUILD={build}",
                      str(build / "selfadj_dump"), str(build / "libfalcon_q64.so")])
                 with open(tmp / "cases.txt") as fin:
                     got = run([str(build / "selfadj_dump")], stdin=fin).splitlines()
                 assert got == expect, f"{cc} SIMD={simd}: differs from the Python words"
                 print(f"C {cc} SIMD={simd}: {len(got)} lines identical to the Python words")
                 build0 = build0 or build
-        env = dict(os.environ, FALCON_SELFADJ_CASES=str(tmp / "cases.txt"),
+        env = dict(os.environ, CARGO_TARGET_DIR=str(tmp / "target"), FALCON_SELFADJ_CASES=str(tmp / "cases.txt"),
                    FALCON_SELFADJ_RESULTS=str(tmp / "rust.txt"))
-        run(["cargo", "test", "--release", "--lib", "selfadj_word_oracle"], cwd=RUST, env=env)
+        run(["cargo", "test", "--release", "--locked", "--offline", "--lib",
+             "preparation::strict_spectrum::oracle::selfadj_word_oracle", "--", "--ignored", "--exact"],
+            cwd=RUST, env=env)
         got = (tmp / "rust.txt").read_text().splitlines()
         assert got == expect, "Rust differs from the Python words"
         print(f"Rust: {len(got)} lines identical to the Python words")
         worst_a, worst_root = slot_order(build0)
-        print(f"slot order (keys 0 and 1 of both degrees): |a'_j - a(zeta_j)| <= {worst_a:.3e}, "
-              f"|root_j - B(zeta_j)/a(zeta_j)| <= {worst_root:.3e}")
+        print(f"slot order (keys 0 and 1 of both degrees): |a'_j - a(zeta_j)| < 2^{math.frexp(worst_a)[1]}, "
+              f"maximum root component error < 2^{math.frexp(worst_root)[1]}")
 
 
 if __name__ == "__main__":

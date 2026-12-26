@@ -13,12 +13,11 @@ static inline q64_u128 q64_abs128(q64_i128 x)
     return (v ^ (0 - sign)) + sign;
 }
 
-/* Every value that approximates a real number rounds once to nearest with
- * ties up, R(x) = floor(x + 1/2). Given the comparison of the discarded
- * fraction with one half (above, tie), return the increment. A value held
- * as its floor (negative = 0) rounds up at a tie. A magnitude that is
- * negated afterwards (negative = 1) rounds down at a tie, so that the
- * signed result is again floor(x + 1/2). */
+/* Round to nearest with ties up, R(x) = floor(x + 1/2).
+ * Compare the discarded fraction with one half (above, tie) to decide
+ * whether to increment. A floor (negative = 0) rounds up at a tie.
+ * A magnitude negated afterwards (negative = 1) rounds down at a tie,
+ * so that the signed result is again floor(x + 1/2). */
 static inline unsigned q64_round_up(unsigned above, unsigned tie, unsigned negative)
 {
     return above | (tie & (negative ^ 1u));

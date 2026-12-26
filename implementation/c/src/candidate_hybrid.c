@@ -36,10 +36,6 @@ enum { M = Q * Q };
 _Static_assert(4 * M < INT32_MAX, "Shoup butterfly bounds");
 #include "lifted_tables.h"
 
-int32_t *q64_gram_input(unsigned n, __int128 *workspace);
-int q64_hybrid_spectrum(unsigned n, const int32_t *gram, const int32_t *cross,
-                        __int128 *diag, __int128 *root, __int128 *workspace);
-
 /* The inverse transform of gram_ntt.c modulo q², with the q² scale. */
 static void lift_inverse_scalar(uint32_t *a, size_t n)
 {
@@ -214,16 +210,15 @@ int falcon_prepare_q64(const uint8_t *sk, size_t sk_len, uint8_t *out, size_t ou
     shake_extract(&sc, out + size - 40, 40);
     q64_erase(&sc, sizeof sc);
 
-    const size_t buffers = 4;
-    const size_t ntt_bytes = (buffers * sizeof(uint32_t) + 4) * n;
-    const size_t word_bytes = (7 * n + n / 2) * sizeof(__int128);
+    const size_t ntt_bytes = ntt_block_bytes(n);
+    const size_t word_bytes = word_block_bytes(n);
     uint32_t *ntt = q64_take(ntt_bytes);
     if (!ntt) {
         /* the header and both hashes are already in out */
         memset(out, 0, size);
         return 0;
     }
-    uint16_t *h = (uint16_t *)(ntt + buffers * n);
+    uint16_t *h = (uint16_t *)(ntt + Q64_NTT_BUFFERS * n);
     int8_t *f = (int8_t *)(h + n), *g = f + n;
     uint8_t *key = out;
     const int8_t *big_f = (const int8_t *)(sk + 1 + 2 * field);
@@ -267,7 +262,7 @@ int falcon_prepare_q64(const uint8_t *sk, size_t sk_len, uint8_t *out, size_t ou
 cleanup:
     if (!result)
         memset(out, 0, size);
-    /* The blocks hold f, g, F, their transforms and the tree words. */
+    /* The blocks hold f, g, the transforms and the tree words. */
     q64_release_secret(words, word_bytes);
     q64_release_secret(ntt, ntt_bytes);
     return result;

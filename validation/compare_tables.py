@@ -10,8 +10,9 @@ degree constants (V-, V+, w_s). The leaf interval layouts are read from the C
 source. Every table must be identical in the portable and the AVX2 C builds
 and in Rust; the script prints the SHA-256 of each table line.
 
-The conversion lines are the maps from a signed 16-bit value to a residue
-modulo p, for p = q' = 18433 (mq2poly_signed_to_mod in C, mq2::signed_to_int
+The conversion lines show the full 16-bit word maps used for signed inputs.
+On -p < z <= p these give the canonical representative in [1, p].
+The moduli are p = q' = 18433 (mq2poly_signed_to_mod in C, mq2::signed_to_int
 in Rust) and p = q = 12289 (mqpoly_signed_to_int, mq::signed_to_int):
     f_p(z) = z                       for z >= 1,
     f_p(z) = p + z                   for -p < z <= 0,
@@ -20,8 +21,8 @@ The script checks f_p at every 16-bit z for Rust and the portable C build. The
 AVX2 build runs the SIMD paths of c-fn-dsa; they must agree with f_p on the
 inputs that occur: modulo q', the sampled coordinates in the guard range
 [-32766, 32765] and the centered products in [-6144, 6144]; modulo q, the
-centered values in [-9216, 9216]. The script prints the inputs where a build
-differs from f_p. Usage: compare_tables.py [--cc CC] [--out DIR]
+centered values in [-9216, 9216]. The only permitted SIMD difference across
+all 16-bit inputs is at -32768. Usage: compare_tables.py [--cc CC] [--out DIR]
 """
 import argparse
 import hashlib
@@ -95,12 +96,14 @@ def main(args):
             profiles.append("auto")
         for simd in profiles:
             build = work / f"c-{simd}"
-            run(["make", "-s", "-j4", "-C", code / "c", "CC=" + args.cc, "SIMD=" + simd, "BUILD=" + str(build),
+            run(["make", "-s", "-j4", "-C", code / "c", "CC=" + args.cc, "SIMD=" + simd,
+                 "SCALAR_DECODER=0", "SAMPLER=shared", "BUILD=" + str(build),
                  str(build / "table_dump")])
             run([build / "table_dump", work / f"c-{simd}.txt"])
             dumps["C portable" if simd == "0" else "C AVX2"] = parse(work / f"c-{simd}.txt")
         env = dict(os.environ, FALCON_TABLE_DUMP=str(work / "rust.txt"), CARGO_TARGET_DIR=str(work / "target"))
-        run(["cargo", "test", "--release", "--locked", "--offline", "--lib", "dump_tables_and_conversion"],
+        run(["cargo", "test", "--release", "--locked", "--offline", "--lib",
+             "table_dump::dump_tables_and_conversion", "--", "--ignored", "--exact"],
             cwd=code / "rust", env=env)
         dumps["Rust"] = parse(work / "rust.txt")
         starts = leaf_starts(code)
@@ -136,8 +139,7 @@ def main(args):
                   + (f", differs at {diff[:8]}" if diff else "")
                   + f"; equals f_p on [{lo}, {hi}]: {'yes' if not inside else 'NO'}")
             ok &= not inside
-            if label != "C AVX2":
-                ok &= not diff
+            ok &= not diff or (label == "C AVX2" and diff == [-32768])
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
         (args.out / "tables.json").write_text(json.dumps(record, indent=2) + "\n")

@@ -20,8 +20,6 @@
 #include <valgrind/memcheck.h>
 #include "falcon_q64.h"
 
-size_t falcon_expanded_key_size(unsigned logn);
-
 static size_t load(const char *dir, unsigned n, unsigned index, uint8_t *buf, size_t cap)
 {
     char path[4096];

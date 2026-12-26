@@ -1,4 +1,4 @@
-//! SHAKE256 with the Keccak-f[1600] permutation of the C signer.
+//! SHAKE256 with the `Keccak-f[1600]` permutation of the C signer.
 //!
 //! The permutation is a line-by-line translation of `process_block` in the
 //! reference `sha3.c` (Thomas Pornin, c-fn-dsa, public domain). It keeps six
@@ -433,6 +433,7 @@ impl Default for Shake256 {
 }
 
 impl Shake256 {
+    /// Absorb the next input bytes. Successive calls concatenate their inputs.
     pub fn update(&mut self, data: &[u8]) {
         for &byte in data {
             self.a[self.position >> 3] ^= u64::from(byte) << (8 * (self.position & 7));
@@ -459,8 +460,8 @@ pub struct Shake256Reader {
 }
 
 impl Shake256Reader {
-    /// Set the state to zero by plain assignment (not an erasure guarantee;
-    /// see `signing::clear_bytes`).
+    /// Set the state to zero by plain assignment after the last read.
+    /// This does not guarantee erasure of temporary copies.
     pub fn clear(&mut self) {
         let mut i = 0;
         while i < 25 {

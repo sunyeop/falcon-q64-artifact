@@ -20,17 +20,25 @@ python3 -B benchmarks/table1/verify.py WORKDIR --require-uniform-linking
 python3 -B benchmarks/table1/decompose.py WORKDIR
 ```
 
-`run.sh` clones the two published implementations into `WORKDIR/up-braga` and `WORKDIR/up-pornin` on first use, from <https://github.com/fixed-point-fndsa/fixed-point-c> and <https://github.com/pornin/c-fn-dsa-fx32.64>, and checks that the pinned revisions of [`inputs.json`](inputs.json) are present. It writes `WORKDIR/{scalar,avx2}-{sign,expand}` and `WORKDIR/decompose.json`. Variables: `CC` (default `clang-18`), `CPU` (logical processor, default 3), and `SIGN_ARGS` / `EXPAND_ARGS` (extra arguments of `measure.py` / `expand.py`; for a quick test, for example, `SIGN_ARGS="--passes 2 --allow-dirty" EXPAND_ARGS="--rounds 8 --seeds 1 --allow-dirty"`).
+`run.sh` clones the two published implementations into `WORKDIR/up-braga` and `WORKDIR/up-pornin` on first use, from <https://github.com/fixed-point-fndsa/fixed-point-c> and <https://github.com/pornin/c-fn-dsa-fx32.64>, and checks that the pinned revisions of [`inputs.json`](inputs.json) are present. It writes `WORKDIR/{scalar,avx2}-{sign,expand}` and `WORKDIR/decompose.json`. Set `CC` to choose the compiler (default `clang-18`) and `CPU` to choose the logical processor (default 3).
+
+For a quick test with local edits, pass `--allow-dirty` to both measurements. The script also passes it to the verifier when both argument lists include it.
+
+```sh
+SIGN_ARGS="--passes 2 --rounds 8 --diagnostic-rounds 1 --allow-dirty" \
+EXPAND_ARGS="--rounds 8 --seeds 1 --allow-dirty" \
+    bash benchmarks/table1/run.sh ../table1-test
+```
 
 ## Source pinning and manifest
 
 Before building, the scripts record the commit of this repository and refuse uncommitted changes in `implementation/`, `benchmarks/` or `validation/`. They extract that commit with `git archive` and build only from the export; the comparators are extracted from their pinned revisions the same way. Results must go outside the repository. At the end the scripts check that the commit and the cleanliness did not change. They stop, before timing, if a key input, our expanded key or the driver differs from `inputs.json`, if the decoder control expands a key differently, if the leaf object linked into H differs from the one in our library, or if the H diagnostics fail; they stop after timing if the decoder control signed differently. `--allow-dirty` builds from a copy of the working tree for test runs; such results are marked and `verify.py` rejects them unless given `--allow-dirty`.
 
-Each `summary.json` contains a manifest: the commit and the tree hashes of `implementation/rust`, `lean`, `implementation/c` and `benchmarks` at that commit; the SHA-256 of every exported file; the upstream pins; every command run with its argv and working directory, including the compile and link commands that make executed; the compiler, linker, libc, make, ar, tar, git, Python and Valgrind versions with the compiler and linker hashes; and the host (kernel, processor, microcode, hypervisor and WSL flags, frequency governors, CPU affinity). The signing summary also has the H patch with the hashes of the patched files, the leaf object hash, the self-test results, the H diagnostics, the hashes of the libraries and executables, and the transcript digests.
+Each `summary.json` records the commit and the tree hashes of `implementation/rust`, `lean`, `implementation/c` and `benchmarks`, the SHA-256 of every exported file and the upstream pins. The manifest includes build commands with their working directories and the compile and link commands printed by Make. It records tool versions, compiler and linker hashes, and host details including the kernel, processor, microcode, hypervisor and WSL flags, frequency governors and CPU affinity. The signing summary also has the H patch with the hashes of the patched files, the leaf object hash, the self-test results, the H diagnostics, the hashes of the libraries and executables, and the transcript digests.
 
 ## Build profiles
 
-The scripts use `scalar` for portable C and `avx2` for AVX2. Both profiles use `-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -ffunction-sections -fdata-sections`.
+The scripts use `scalar` for portable C and `avx2` for AVX2. Both profiles use the shared sampler and `-O3 -DNDEBUG -std=gnu11 -fno-strict-aliasing -fPIC -mtune=generic -ffunction-sections -fdata-sections`. The verifier checks each directory against its recorded profile, compiler target, vectorization flags and sampler and decoder settings. Run `python3 -B -O benchmarks/table1/test_verify.py` to exercise the checks on archived data and deliberately inconsistent copies in memory.
 
 * **Portable** (`--profile scalar`): `-march=x86-64` without auto-vectorization (`-fno-vectorize -fno-slp-vectorize`) and without explicit SIMD paths (`FNDSA_SSE2=0`, `FNDSA_AVX2=0`, `FNDSA_NEON=0`, `FNDSA_NEON_SHA3=0`, `FNDSA_UNALIGNED_16=0`, `FNDSA_UNALIGNED_64=0` for Pornin, H and ours; `FALCON_AVX2=0 NTRUGEN_AVX2=0` for CRYPTO). Our library is built with `SIMD=0`.
 * **AVX2** (`--profile avx2`): `-march=x86-64-v3` with auto-vectorization and every hand-written SSE2/AVX2 path of each code base (ours with `SIMD=auto`). CRYPTO is built with `FALCON_FPR_MODE=2 FALCON_AVX2=0 NTRUGEN_AVX2=0` and auto-vectorization: its fixed-point mode has no hand-written AVX2 path.

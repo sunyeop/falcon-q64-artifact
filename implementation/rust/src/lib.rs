@@ -1,9 +1,9 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
-//! Fixed-point Falcon signing. The default SamplerZAC implementation shares
-//! seven reserve words among 128 draws. The `independent80` feature gives
-//! each draw its own 80 bits. Both variants use the same expanded keys.
+//! Fixed-point Falcon signing. SamplerZAC shares seven reserve words among 128 draws
+//! by default. `independent80` gives each draw 80 bits with the same expanded keys.
+//! The crate uses `alloc` for workspaces and owned output buffers.
 
 extern crate alloc;
 
@@ -33,7 +33,7 @@ pub(crate) const Q: u32 = 12289;
 pub(crate) const KEY_TAG: u8 = 0x70;
 pub(crate) const WORD_BYTES: usize = 8;
 pub(crate) const ROOT_CELL_BYTES: usize = 10;
-/// Expansion rejects a root word x with |x| >= 2^79.
+/// Expansion accepts signed 80-bit root words in `-2^79 <= x < 2^79`.
 pub(crate) const ROOT_LIMIT: i128 = 1 << (8 * ROOT_CELL_BYTES - 1);
 
 pub(crate) fn root_offset(n: usize) -> usize {
@@ -62,9 +62,9 @@ pub(crate) fn read_root(cell: &[u8]) -> i128 {
     (i128::from_le_bytes(bytes) << unused) >> unused
 }
 
-/// The all-ones word when `bit` is set and zero otherwise, by
-/// `select_unpredictable`, which the x86-64 backend lowers to a conditional
-/// move.
+/// The all-ones word when `bit` is set and zero otherwise.
+/// `select_unpredictable` is a compiler hint. Instruction selection depends
+/// on the target and compiler.
 #[inline(always)]
 pub(crate) fn select_mask(bit: bool) -> u64 {
     core::hint::select_unpredictable(bit, u64::MAX, 0)

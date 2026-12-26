@@ -48,6 +48,8 @@ int main(int argc, char **argv)
 
 
 def main(args):
+    if not __debug__:
+        raise RuntimeError("Use Python with assertions enabled")
     cc = args.cc
     keys = [ARTIFACT / f"implementation/keys/case_{n}_{i:02}/key_{n}.bin" for n in (512, 1024) for i in range(8)]
     with TemporaryDirectory(prefix="falcon-pornin-hash-") as td:
@@ -57,8 +59,11 @@ def main(args):
         subprocess.run([cc, "-O2", "-I", str(p), str(work / "driver.c"), *[str(p / (u + ".c")) for u in PORNIN_UNITS],
                         "-o", str(work / "pornin_hash")], check=True)
         theirs = subprocess.check_output([str(work / "pornin_hash"), *map(str, keys)], text=True).split()
+        if len(theirs) != len(keys):
+            raise RuntimeError(f"Expected {len(keys)} hashes, got {len(theirs)}")
         build = work / "ours"
         subprocess.run(["make", "-s", "-j4", "-C", str(ARTIFACT / "implementation/c"), "CC=" + cc,
+                        "SIMD=0", "SCALAR_DECODER=0", "SAMPLER=shared",
                         "BUILD=" + str(build), str(build / "libfalcon_q64.so")], check=True)
         lib = ctypes.CDLL(str(build / "libfalcon_q64.so"))
         fun = lib.falcon_prepare_q64
@@ -70,7 +75,8 @@ def main(args):
             field = n * {512: 6, 1024: 5}[n] // 8
             length = 105 + 14 * n + 8 * (n + (n.bit_length() - 2) * n // 4)
             out = ctypes.create_string_buffer(length)
-            assert fun(sk, len(sk), out, length) == 1
+            if fun(sk, len(sk), out, length) != 1:
+                raise RuntimeError(f"Expansion failed for {path.parent.name}")
             ours = out.raw[-40:].hex()
             direct = hashlib.shake_256(sk[1:1 + 2 * field]).digest(40).hex()
             ok = ours == pornin == direct

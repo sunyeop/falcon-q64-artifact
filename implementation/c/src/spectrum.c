@@ -5,6 +5,7 @@
  * each scalar real product rounded to Q64 before an addition. The root
  * components are B'_c/a' with Pornin's normalized Newton reciprocal
  * (newton_root.h). */
+#include "candidate.h"
 #include "tables.h"
 #include "params.h"
 #include "prepare.h"
@@ -192,7 +193,7 @@ static void fft_to(q64_i128 *out, q64_i128 *scratch, const int32_t *c,
         join_frame(out, scratch, half, j);
 }
 
-/* Workspace layout (6n 16-byte words in all): the n/2 rx values of a in
+/* Workspace layout (3n 16-byte words in all): the n/2 rx values of a in
  * bytes [0, 6n); the integer input occupies the last 2n bytes of that rx
  * area, bytes [4n, 6n) (q64_gram_input; the expansion uses n 32-bit words
  * from there, bytes [4n, 8n), as scratch for the inverse transform); then

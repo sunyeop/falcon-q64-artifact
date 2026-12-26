@@ -75,9 +75,10 @@ make test SAMPLER=independent80 SIMD=auto
 
 In the portable build the Makefile disables the loop and SLP vectorizers
 (`-fno-vectorize -fno-slp-vectorize` for Clang, `-fno-tree-vectorize
--fno-tree-slp-vectorize` for GCC). At each degree, the C tests check all
-prefixes. They also check the last and exhausted reserve words in the default
-build and the cutoff at every low-word position in the independent build.
+-fno-tree-slp-vectorize` for GCC). At both degrees the C tests check every
+prefix. The shared variant also tests the last reserve word and exhaustion
+of the reserve. The independent variant checks the cutoff at each low-word
+position. Both variants exercise the context length limits.
 They expand all sixteen keys through both expansion entry points, sign four
 messages per key and check each signature with the c-fn-dsa verifier.
 The portable and AVX2 builds must match `test/expected-direct.txt` or
@@ -144,35 +145,56 @@ supplied center and width.
 
 ## Interface
 
-See `c/include/falcon_q64.h`. In short:
+### C
+
+Expansion accepts a buffer larger than the expanded key. Pass the exact
+encoded length to `falcon_signing_key_new` and keep the expanded bytes
+unchanged until the key is closed. Both variants use the following sizes
+in bytes.
+
+| Degree | Expanded key | Expansion workspace | Signing workspace | Padded signature |
+|---|---:|---:|---:|---:|
+| 512 | 19,561 | 47,120 | 17,439 | 666 |
+| 1024 | 41,065 | 94,224 | 34,847 | 1,280 |
+
+This example uses [falcon_q64.h](c/include/falcon_q64.h) with a secret key
+of degree `1 << logn`. The caller supplies disjoint buffers, a context of
+at most 255 bytes and 40 fresh random bytes per signature.
 
 ```c
-falcon_prepare_q64(sk, sk_len, out, out_len);   /* once per key */
-falcon_signing_key *key = falcon_signing_key_new(out, out_len);
-void *tmp = malloc(falcon_sign_tmp_size(logn)); /* 34*2^logn + 31 bytes, any alignment */
-falcon_sign_tmp(key, ctx, ctx_len, msg, msg_len, entropy40, sig, sig_len, tmp, tmp_len);
+size_t len = falcon_expanded_key_size(logn);
+if (!len || out_capacity < len) return 0;
+if (!falcon_prepare_q64(sk, sk_len, out, out_capacity)) return 0;
+falcon_signing_key *key = falcon_signing_key_new(out, len);
+if (!key) return 0;
+size_t tmp_len = falcon_sign_tmp_size(logn);
+void *tmp = malloc(tmp_len);
+size_t written = 0;
+if (tmp) {
+    written = falcon_sign_tmp(key, ctx, ctx_len, msg, msg_len, entropy40,
+                              sig, sig_capacity, tmp, tmp_len);
+    free(tmp);
+}
 falcon_signing_key_free(key);
+return written;
 ```
 
-The caller supplies 40 fresh random bytes for every signature. `falcon_sign`
-is the same call with working memory from `malloc`. Signatures and expanded
-keys are written directly into the caller's output buffer: if the arguments
-are rejected the output is not written, and if signing or expansion fails
-after that (including an allocation failure in `falcon_prepare_q64`), the
-output's signature or expanded-key bytes are cleared. The buffers of one
-call must not overlap each other (output, `tmp`, the secret key or the
-borrowed expanded key, message, context, entropy), and the caller must not
-read or modify them until the call returns: before that, the output holds
-intermediate values such as the salts of rejected attempts. Overlap is not
-detected.
+For multiple signatures, reuse the open key and signing workspace.
+`falcon_sign` allocates the workspace internally. Invalid arguments and
+failure to allocate that workspace leave the output unchanged. If the
+signer starts the attempt loop and ultimately returns failure, it clears
+the signature area.
 
-The C signer requires 40 bytes of caller-provided entropy. It reuses one
-SHAKE context for the hedged seed and successive attempts. At the end of
-the call it clears that context, the hedged seed and the used part of `tmp`.
-`falcon_prepare_q64` clears its heap temporaries before freeing them.
-With `falcon_prepare_q64_tmp`, the caller clears the expansion buffer.
+The signer clears the SHAKE context, hedged seed and used part of the
+workspace after signing. `falcon_prepare_q64` clears its heap temporaries.
+For caller-provided expansion memory, allocate
+`falcon_prepare_q64_tmp_size(logn)` bytes and clear them after use.
 
-In Rust, `SigningKey::sign_into` takes the output and a reusable
+### Rust
+
+After successful expansion, use `let len = preparation::expanded_key_size(logn)?;`
+and open the exact slice with `SigningKey::from_prepared(&out[..len])`.
+`SigningKey::sign_into` takes the output and a reusable
 `SignWorkspace`, and `sign` allocates both. Rust resets the workspace,
 hedged seed and attempt reader by ordinary assignment. This does not
 guarantee erasure of all temporary copies.

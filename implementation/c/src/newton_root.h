@@ -14,7 +14,7 @@
  *
  * The seed constants are Pornin's RX_32_17 and RX_48_17. The reciprocal
  * 1/a' itself is not formed. No branch or memory address depends on a' or
- * B'_c: e is a count of leading zeros, used only as a shift amount. */
+ * B'_c. The bit length e is used only as a shift amount. */
 
 #include "wide.h"
 #include "params.h"
@@ -36,7 +36,7 @@ static inline unsigned hybrid_bad_gram(q64_i128 gram)
 }
 
 typedef struct {
-    uint64_t xl, xh;   /* x = xh * 2^64 + xl, about 1/t, in [1, 2 + 2^-60] */
+    uint64_t xl, xh;   /* x = xh + xl / 2^64, about 1/t, in [1, 2 + 2^-60] */
     unsigned e;
 } q64_newton_root;
 

@@ -19,7 +19,6 @@
 #include "fndsa.h"
 #if !defined(PORNIN)
 #include "falcon_q64.h"
-size_t falcon_expanded_key_size(unsigned logn);
 #endif
 #include "phase.h"
 

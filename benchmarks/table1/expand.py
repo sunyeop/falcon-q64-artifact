@@ -157,15 +157,22 @@ def main():
     parser.add_argument("--profile", choices=sorted(PROFILES), default="scalar")
     parser.add_argument("--families", nargs="+", choices=FAMILIES, default=list(FAMILIES))
     parser.add_argument("--allow-dirty", action="store_true",
-                        help="Allow uncommitted code (test runs only; results are not recorded)")
+                        help="Allow uncommitted code and mark the results as a test run")
     args = parser.parse_args()
     families = tuple(args.families)
+    if args.rounds < 1:
+        parser.error("Rounds must be positive")
+    if len(set(families)) != len(families):
+        parser.error("Each expansion family can be selected only once")
     state = pin_source(args.allow_dirty)
     out = check_outside(args.out)
     out.mkdir(parents=True, exist_ok=True)
     if (out / "summary.json").exists():
         raise SystemExit("Choose a fresh output directory")
-    cc = str(Path(shutil.which(args.cc)).resolve())
+    compiler = shutil.which(args.cc)
+    if compiler is None:
+        parser.error(f"Compiler not found: {args.cc}")
+    cc = str(Path(compiler).resolve())
     keys = [tuple(k) for k in REFERENCE["keys"]]
     with TemporaryDirectory(prefix="falcon-table1-expand-") as temp:
         work = Path(temp)

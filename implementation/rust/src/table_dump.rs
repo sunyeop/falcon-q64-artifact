@@ -1,13 +1,14 @@
 //! Test-only dump of the constant tables and of the conversions of signed
 //! values modulo q' and q, compared with the C library by
 //! validation/compare_tables.py.
-//! The test writes nothing unless FALCON_TABLE_DUMP names an output file.
+//! The script sets `FALCON_TABLE_DUMP` to the output path.
 extern crate std;
 use std::{env, fs, string::String, vec::Vec, format};
 
 #[test]
+#[ignore = "run by validation/compare_tables.py"]
 fn dump_tables_and_conversion() {
-    let Some(path) = env::var_os("FALCON_TABLE_DUMP") else { return };
+    let path = env::var_os("FALCON_TABLE_DUMP").expect("missing FALCON_TABLE_DUMP");
     let mut tables: Vec<(String, Vec<i128>)> = Vec::new();
     tables.extend(crate::preparation::table_words());
     tables.extend(crate::signing::table_words());

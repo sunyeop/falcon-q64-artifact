@@ -9,20 +9,21 @@
 #                         AVX2 build with the scalar descriptor decoder
 # Default output: build/simd$(SIMD), or build/independent80/simd$(SIMD).
 # A CFLAGS given on the command line replaces all CFLAGS settings below,
-# including -fPIC and the target flags; CPPFLAGS still apply.
+# including -fPIC and the target flags. The build adds its include paths
+# and profile definitions to any caller-provided CPPFLAGS.
 CC ?= cc
 AR ?= ar
 SIMD ?= 0
 SAMPLER ?= shared
 KEYS ?= ../keys
 
-CPPFLAGS += -include src/platform.h -Isrc -Ivendor/c-fn-dsa
+override CPPFLAGS += -include src/platform.h -Isrc -Ivendor/c-fn-dsa
 ifeq ($(SAMPLER),shared)
 BUILD ?= build/simd$(SIMD)
 EXPECTED := test/expected-direct.txt
 else ifeq ($(SAMPLER),independent80)
 BUILD ?= build/independent80/simd$(SIMD)
-SAMPLER_CPPFLAGS := -DFALCON_INDEPENDENT80
+override CPPFLAGS += -DFALCON_INDEPENDENT80
 EXPECTED := test/expected-independent80.txt
 else
 $(error SAMPLER must be shared or independent80)
@@ -32,7 +33,7 @@ CFLAGS ?= -O3 -DNDEBUG -std=gnu11 -Wall -Wextra
 # fndsa.h of c-fn-dsa defines a static function that most units do not use.
 CFLAGS += -Wno-unused-function -fno-strict-aliasing -fPIC
 ifeq ($(SIMD),0)
-CPPFLAGS += -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0
+override CPPFLAGS += -DFNDSA_SSE2=0 -DFNDSA_AVX2=0 -DFNDSA_NEON=0 -DFNDSA_NEON_SHA3=0 -DFNDSA_UNALIGNED_16=0 -DFNDSA_UNALIGNED_64=0
 # No loop or SLP vectorization, with the flags of the compiler in use.
 ifneq ($(findstring clang,$(shell $(CC) --version 2>/dev/null)),)
 CFLAGS += -fno-vectorize -fno-slp-vectorize
@@ -47,10 +48,8 @@ $(error SIMD must be 0 or auto)
 endif
 CFLAGS += $(ARCH)
 ifeq ($(SCALAR_DECODER),1)
-CPPFLAGS += -DFALCON_SCALAR_DECODER
+override CPPFLAGS += -DFALCON_SCALAR_DECODER
 endif
-
-override CPPFLAGS += $(SAMPLER_CPPFLAGS)
 
 # Key expansion. workspace.c includes candidate_hybrid.c, which includes gram_ntt.c.
 EXPANSION := workspace spectrum selected-tree

@@ -72,7 +72,8 @@ def draw(width, center, cell, reserve, used):
 
 
 def unpack_block(raw):
-    assert len(raw) == 376
+    if len(raw) != 376:
+        raise ValueError("expected a 376-byte shared sampler block")
     bits = int.from_bytes(raw[:320], "little")
     prefixes = [(bits >> (20 * i)) & 0xfffff for i in range(128)]
     reserve = [int.from_bytes(raw[320 + 8 * i:328 + 8 * i], "little") for i in range(7)]

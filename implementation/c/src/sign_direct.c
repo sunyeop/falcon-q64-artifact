@@ -61,8 +61,8 @@ falcon_signing_key *falcon_signing_key_new(const uint8_t *payload, size_t len)
     if (len != expanded_key_len(logn)) return NULL;
     const uint8_t *h = payload + 1, *root = payload + root_offset(n), *leaves = payload + leaf_offset(n);
     /* Every public-key entry v lies in [1, q] (v - 1 < q) and every leaf
-     * word w in [V-, V+] (w - V- <= V+ - V-), unsigned. The loop over an
-     * int count vectorizes. */
+     * word w in [V-, V+] (w - V- <= V+ - V-), unsigned. An int loop
+     * counter helps the compiler vectorize this check. */
     const uint64_t lo = falcon_isigma_min(logn), span = falcon_isigma_max(logn) - lo;
     const int count = (int)n;
     unsigned bad = 0;
@@ -400,8 +400,8 @@ static int sample_pair(const falcon_signing_key *k, uint16_t *z0, uint16_t *z1, 
  * fits (digits, the sum of |s1[i]| >> 7, within the encoding length limit). The sums are
  * 32-bit: if every magnitude is at most 840 the squared norm is at most
  * 2n * 840^2 < 2^32 and its sum is exact; otherwise the top bit of over is
- * set and the result is 0 whatever the sum. The loop over an int count
- * vectorizes. */
+ * set and the result is 0 whatever the sum. An int loop counter helps
+ * the compiler vectorize this check. */
 static int candidate_ok(unsigned logn, const int16_t *s0, const int16_t *s1)
 {
     const int n = 1 << logn;

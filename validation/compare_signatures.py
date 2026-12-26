@@ -22,8 +22,8 @@ The default of 800 rounds gives 12,800 signatures.
 
 --forced-retry N512 N1024 runs the same comparison on test-only copies of the
 C and Rust sources in which the squared-norm bounds 34034726 and 70265242 are
-replaced by N512 and N1024, so that attempts j >= 1 (and with low enough
-bounds j >= 128, two-byte LEB128 labels) are compared as well.
+replaced by N512 and N1024. This test requires at least one accepted attempt
+with a two-byte LEB128 label (128 <= j < 16384) at each degree.
 """
 import argparse
 import hashlib
@@ -36,7 +36,6 @@ from statistics import median
 from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
-NORM = {9: 34034726, 10: 70265242}
 # (logn, key index, round) of inputs whose first attempt is rejected.
 RETRY_SLOTS = {
     "shared": [(9, 0, 253), (9, 2, 73), (10, 0, 508), (10, 1, 471)],
@@ -181,7 +180,7 @@ def compare(code, args, label):
             build = code.parent / f"{label}-{Path(cc).name}-{simd}"
             c = code / "c"
             run(["make", "-s", "-j4", "-C", c, "CC=" + cc, "SAMPLER=" + args.sampler,
-                 "SIMD=" + simd, "BUILD=" + str(build), "all"])
+                 "SIMD=" + simd, "SCALAR_DECODER=0", "BUILD=" + str(build), "all"])
             arch = "-march=x86-64" if simd == "0" else "-march=x86-64-v3"
             run([cc, "-O2", arch, "-I", c / "include", "-I", c / "vendor/c-fn-dsa", HERE / "sigdump.c",
                  build / "libfalcon_q64.a", "-lm", "-o", build / "sigdump"])
@@ -204,16 +203,20 @@ def compare(code, args, label):
     for logn in (9, 10):
         js = found[logn]
         retried, rejections = sum(j > 0 for j in js), sum(js)
-        two_byte = sum(j >= 128 for j in js)
+        two_byte = sum(128 <= j < 16384 for j in js)
+        longer = sum(j >= 16384 for j in js)
         record["attempts"][1 << logn] = dict(calls=len(js), retried_calls=retried, rejected_attempts=rejections,
-                                             largest_index=max(js), two_byte_labels=two_byte, indices=js)
+                                             largest_index=max(js), two_byte_labels=two_byte,
+                                             longer_labels=longer, indices=js)
         print(f"[{label}] Falcon-{1 << logn}: {len(js)} signatures; {retried} accepted after a retry, "
               f"{rejections} rejected attempts in all (largest attempt index {max(js)}, "
-              f"{two_byte} signatures with a two-byte label)")
+              f"{two_byte} two-byte labels, {longer} longer labels)")
     return found, record
 
 
 def main(args):
+    if not __debug__:
+        raise RuntimeError("Use Python with assertions enabled")
     distinct = {(logn, index) + inputs(logn, index, r) for logn in (9, 10) for index in range(8) for r in range(args.rounds)}
     assert len(distinct) == 16 * args.rounds, "inputs repeat"
     if args.out:
@@ -242,7 +245,7 @@ def main(args):
         # Most attempts are rejected: retries and two-byte labels must occur.
         for logn in (9, 10):
             assert sum(j > 0 for j in found[logn]) > 0, f"no retry at n={1 << logn}"
-            assert max(found[logn]) >= 128, f"no two-byte attempt label at n={1 << logn}"
+            assert any(128 <= j < 16384 for j in found[logn]), f"no two-byte attempt label at n={1 << logn}"
     else:
         for logn, index, r in RETRY_SLOTS[args.sampler]:
             if r < args.rounds:
@@ -262,10 +265,15 @@ if __name__ == "__main__":
     parser.add_argument("--cc", nargs="+", default=[os.environ.get("CC", "cc")], help="C compilers to test")
     parser.add_argument("--forced-retry", type=int, nargs=2, metavar=("N512", "N1024"),
                         help="Test-only squared-norm bounds that force retries")
-    parser.add_argument("--attempt-limit", type=int, default=4096, help="Largest attempt index searched")
+    parser.add_argument("--attempt-limit", type=int, default=4096,
+                        help="Exclusive upper bound for the attempt index search (default 4096)")
     parser.add_argument("--portable-only", action="store_true", help="Compare only the portable C build")
     parser.add_argument("--out", type=Path, help="Directory for the transcripts and the JSON record")
     args = parser.parse_args()
     if args.rounds < 1 or args.timing_passes < 0 or args.timing_passes % 2:
         parser.error("--rounds must be positive and --timing-passes must be nonnegative and even")
+    if args.attempt_limit < 1:
+        parser.error("--attempt-limit must be positive")
+    if len({Path(cc).name for cc in args.cc}) != len(args.cc):
+        parser.error("--cc requires distinct compiler basenames for build directories and reports")
     main(args)

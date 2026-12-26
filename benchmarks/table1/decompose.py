@@ -39,10 +39,13 @@ def spread(values):
                 zero=sum(v == 0 for v in values))
 
 
-def analyse(directory):
+def analyse(directory, profile):
     summary = json.loads((directory / "summary.json").read_bytes())
     raw = directory / "signatures.csv.gz"
-    assert hashlib.sha256(raw.read_bytes()).hexdigest() == summary["raw_sha256"], raw
+    if summary["profile"] != profile:
+        raise SystemExit(f"{directory}: expected {profile}, got {summary['profile']}")
+    if hashlib.sha256(raw.read_bytes()).hexdigest() != summary["raw_sha256"]:
+        raise SystemExit(f"{raw}: hash mismatch")
     with gzip.open(raw, "rt", newline="") as f:
         rows = list(csv.DictReader(f))
     passes = list(range(summary["passes"]))
@@ -82,7 +85,7 @@ def main():
     args = parser.parse_args()
     out = {}
     for profile in ("scalar", "avx2"):
-        out[profile] = analyse(args.results / f"{profile}-sign")
+        out[profile] = analyse(args.results / f"{profile}-sign", profile)
         print("== portable" if profile == "scalar" else "== AVX2")
         for n, r in out[profile].items():
             print(f"  n={n}: P {r['P_us']:.2f}  H {r['H_us']:.2f}  O {r['O_us']:.2f} us")

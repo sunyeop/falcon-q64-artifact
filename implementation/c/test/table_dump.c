@@ -65,7 +65,8 @@ int main(int argc, char **argv)
     fputs("\nsigning.slopes", out);
     for (size_t i = 0; i < 512; i++) {
         const uint32_t *w = fndsa_X_MINUS_1_OVER_X_PLUS_1_TIMES_I[i];
-        put_i128(out, ((__int128)(int32_t)w[2] << 64) + ((__int128)w[1] << 32) + w[0]);
+        const __int128 high = (int32_t)w[2];
+        put_i128(out, high * ((__int128)1 << 64) + ((__int128)w[1] << 32) + w[0]);
     }
     fputc('\n', out);
     put_u16(out, "mq.GM", mq_GM, 1024);

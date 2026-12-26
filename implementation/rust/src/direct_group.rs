@@ -48,10 +48,10 @@ fn high_product(a: u64, b: u64) -> u64 {
     ((u128::from(a) * u128::from(b)) >> 64) as u64
 }
 
-// Secret selections use `select_unpredictable`, which the x86-64 backend
-// lowers to cmov rather than a branch. Check the disassembly of `draw_one`
-// and `decode_block` (no conditional jump on secret data) when changing the
-// toolchain.
+// `select_unpredictable` hints that a branch would be hard to predict.
+// The hint does not guarantee a conditional move. When changing the
+// toolchain, check the generated code for `draw_one` and `decode_block`
+// for conditional jumps on secret data.
 #[inline(always)]
 fn mask(bit: bool) -> u64 {
     core::hint::select_unpredictable(bit, u64::MAX, 0)
@@ -239,44 +239,49 @@ mod tests {
     #[cfg(feature = "independent80")]
     #[test]
     fn each_independent_draw_uses_its_own_low_word() {
-        // For Falcon-512, center 0 and v = floor(2^65/3)/2^64, the interval
-        // for -6 starts at prefix 112. Its absolute cutoff is (117 << 64) + cutoff.
-        let mut block = [0u8; BLOCK_BYTES];
-        let mut cells = [0u32; BLOCK_DRAWS];
+        // At center 0 the -6 interval starts at prefix 112 or 116.
+        // Both cutoffs are five prefixes and the same low word into it.
         let cutoff = 0xd8dd_a0ea_e6ea_3ec0u64;
-        for i in 0..64 {
-            block[2*i..2*i+2].copy_from_slice(&117u16.to_le_bytes());
-            let start = 128 + 8*i;
-            block[start..start+8].copy_from_slice(&cutoff.to_le_bytes());
-        }
-        decode_block(&block, 9, &mut cells);
-        // Move a single input one unit below the cutoff. All others are equal to it.
-        for i in 0..64 {
-            block[128 + 8*i] -= 1;
-            for pair in 0..32 {
-                let out = super::draw_pair(0xaaaa_aaaa_aaaa_aaaa, [0, 0], pair, &block, &cells);
-                for j in 0..2 {
-                    assert_eq!(out[j], if 2*pair + j == i { -6 } else { 0 });
-                }
+        for (logn, prefix) in [(9, 117u16), (10, 121)] {
+            let mut block = [0u8; BLOCK_BYTES];
+            let mut cells = [0u32; BLOCK_DRAWS];
+            for i in 0..64 {
+                block[2 * i..2 * i + 2].copy_from_slice(&prefix.to_le_bytes());
+                let start = 128 + 8 * i;
+                block[start..start + 8].copy_from_slice(&cutoff.to_le_bytes());
             }
-            block[128 + 8*i] += 1;
+            decode_block(&block, logn, &mut cells);
+            // Move one input one unit below the cutoff. All others equal it.
+            for i in 0..64 {
+                block[128 + 8 * i] -= 1;
+                for pair in 0..32 {
+                    let out = super::draw_pair(0xaaaa_aaaa_aaaa_aaaa, [0, 0], pair, &block, &cells);
+                    for (j, value) in out.into_iter().enumerate() {
+                        let expected = if 2 * pair + j == i { -6 } else { 0 };
+                        assert_eq!(value, expected, "logn={logn} draw={i} pair={pair} j={j}");
+                    }
+                }
+                block[128 + 8 * i] += 1;
+            }
         }
     }
 
     #[cfg(feature = "independent80")]
     #[test]
     fn fractional_center_selects_candidate_below_cutoff() {
-        // At center 10.25, prefix 29601 selects the boundary for candidate 12.
+        // At center 10.25, these prefixes select the boundary for candidate 12.
         // draw_pair returns offsets from the integer part of the center.
-        let mut block = [0u8; BLOCK_BYTES];
-        block[..2].copy_from_slice(&29601u16.to_le_bytes());
-        block[2..4].copy_from_slice(&29601u16.to_le_bytes());
-        block[128..136].copy_from_slice(&(1u64 << 62).to_le_bytes());
-        block[136..144].copy_from_slice(&(1u64 << 63).to_le_bytes());
-        let mut cells = [0u32; BLOCK_DRAWS];
-        decode_block(&block, 9, &mut cells);
-        let out = super::draw_pair(0xaaaa_aaaa_aaaa_aaaa, [1 << 62; 2], 0, &block, &cells);
-        assert_eq!(out, [2, 0]);
+        for (logn, prefix) in [(9, 29601u16), (10, 30113)] {
+            let mut block = [0u8; BLOCK_BYTES];
+            block[..2].copy_from_slice(&prefix.to_le_bytes());
+            block[2..4].copy_from_slice(&prefix.to_le_bytes());
+            block[128..136].copy_from_slice(&(1u64 << 62).to_le_bytes());
+            block[136..144].copy_from_slice(&(1u64 << 63).to_le_bytes());
+            let mut cells = [0u32; BLOCK_DRAWS];
+            decode_block(&block, logn, &mut cells);
+            let out = super::draw_pair(0xaaaa_aaaa_aaaa_aaaa, [1 << 62; 2], 0, &block, &cells);
+            assert_eq!(out, [2, 0], "logn={logn}");
+        }
     }
 
     // Locate the interval by linear search in the 14-bit partition.

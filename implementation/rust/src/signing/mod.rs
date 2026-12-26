@@ -1,5 +1,5 @@
-//! Raw-message signer for the certified expanded key. The caller supplies
-//! fresh entropy. Falcon+ retry rule: attempt j reads a fresh salt and then
+//! Raw-message signing with an expanded key and 40 fresh random bytes per
+//! call. Under the Falcon+ retry rule, attempt j reads a fresh salt and then
 //! its sampler bytes from SHAKE256(hedged ‖ LEB128(j)) and recomputes the
 //! target; a rejected candidate restarts with attempt j + 1.
 mod center;
@@ -64,7 +64,7 @@ fn pseudorandom_stream(hedged: &[u8; 40], attempt: u64, salt: &mut [u8]) -> Shak
 
 /// Preparsed material reused for different signatures with this key. Every
 /// signing call recomputes the transforms of f and F, as the C signer does.
-/// Input must be the output of the certified key-preparation step.
+/// Use the output of [`crate::preparation::prepare_key_q64`] or its `_into` variant.
 #[derive(Clone, Copy)]
 pub struct SigningKey<'a> {
     degree: Degree,
@@ -92,9 +92,9 @@ pub fn signature_len(logn: usize) -> Option<usize> {
 /// Caller-provided working memory for signing, reused across calls: the 2n
 /// tree words and six coefficient vectors of n entries (z0, z1, the target,
 /// the two centers and a scratch vector). The C signer keeps the same data
-/// in one 34n-byte buffer and uses the tree area for the scratch vector;
-/// safe Rust cannot view one byte buffer as both, so the workspace holds two
-/// typed vectors and the signer splits them with slice operations.
+/// in one 34n-byte buffer and uses the tree area for the scratch vector.
+/// Rust uses two typed vectors and splits them with slice operations.
+/// The signer resets both vectors by ordinary assignment.
 pub struct SignWorkspace {
     words: Vec<TreeWord>,
     coefficients: Vec<i16>,
@@ -125,13 +125,10 @@ struct AttemptBuffers<'b> {
     words: &'b mut [TreeWord],
 }
 
-/// Zeroing by plain assignment, also used by `clear_coefficients`,
-/// `clear_words` and `Shake256Reader::clear`. Afterwards every value the
-/// program can read from `x` is zero. This is not an erasure guarantee:
-/// without `unsafe` volatile writes, which extraction excludes, the compiler
-/// may remove stores to memory that is not read afterwards, and copies in
-/// registers or on the stack are not cleared. The C signer uses `erase`
-/// (memset with a compiler barrier).
+/// Plain assignment, as in `clear_coefficients`, `clear_words` and
+/// `Shake256Reader::clear`. Reads of `x` now return zero. The compiler may
+/// omit stores if the memory is never read again, and copies on the stack or
+/// in registers may remain. The C signer uses `q64_erase`.
 fn clear_bytes(x: &mut [u8]) {
     let mut i = 0;
     while i < x.len() {
@@ -167,6 +164,9 @@ pub fn sign_prepared(
 }
 
 impl<'a> SigningKey<'a> {
+    /// Borrow a key from a trusted [`crate::preparation`] call. Checks the header,
+    /// length, public transform entries and leaf words against their bounds.
+    /// Returns `None` on failure. Other fields are assumed consistent.
     pub fn from_prepared(bytes: &'a [u8]) -> Option<Self> {
         let header = *bytes.first()?;
         let (degree, logn) = match header & 15 {

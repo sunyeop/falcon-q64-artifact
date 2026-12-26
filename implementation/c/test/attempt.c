@@ -225,18 +225,24 @@ int main(int argc, char **argv)
         printf("attempt 2^64-1 %s (message %u): signing fails, output cleared; signing from attempt 0 succeeds\n",
                want ? "accepted" : "rejected", m);
     }
-    /* Rejected arguments (workspace one byte short, signature buffer one
-     * byte short) leave sig unwritten. */
+    /* Rejected lengths and missing inputs leave sig unwritten. */
     {
-        uint8_t msg[4] = {0, 0, 0, 0};
+        uint8_t msg[4] = {0}, ctx[256] = {0};
         size_t tmp_len = falcon_sign_tmp_size(9);
         uint8_t *tmp = malloc(tmp_len);
         if (!tmp) return 3;
         memcpy(sig, untouched, sizeof sig);
         if (falcon_sign_tmp(k, NULL, 0, msg, 4, entropy, sig, sizeof sig, tmp, tmp_len - 1) != 0 ||
             falcon_sign_tmp(k, NULL, 0, msg, 4, entropy, sig, sizeof sig - 1, tmp, tmp_len) != 0 ||
+            falcon_sign_tmp(k, ctx, 256, msg, 4, entropy, sig, sizeof sig, tmp, tmp_len) != 0 ||
+            falcon_sign_tmp(k, NULL, 1, msg, 4, entropy, sig, sizeof sig, tmp, tmp_len) != 0 ||
+            falcon_sign_tmp(k, NULL, 0, NULL, 1, entropy, sig, sizeof sig, tmp, tmp_len) != 0 ||
             memcmp(sig, untouched, sizeof sig)) {
-            fprintf(stderr, "rejected arguments: sig was written\n"); return 10;
+            fprintf(stderr, "invalid arguments accepted or sig was written\n"); return 10;
+        }
+        if (falcon_sign_tmp(k, ctx, 255, NULL, 0, entropy, sig, sizeof sig, tmp, tmp_len) != sizeof sig ||
+            !fndsa_verify(sig, sizeof sig, pk, pk_len, ctx, 255, FNDSA_HASH_ID_RAW, NULL, 0)) {
+            fprintf(stderr, "empty message with 255-byte context failed\n"); return 10;
         }
         free(tmp);
         puts("rejected arguments leave sig unwritten");

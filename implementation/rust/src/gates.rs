@@ -12,7 +12,7 @@ pub(crate) fn magnitude(x: i16) -> u16 {
 /// The signing decision, as the C `candidate_ok`: every coefficient of both
 /// polynomials is at most 840 in magnitude, the squared norm is within the
 /// bound, and the encoding of the second polynomial fits (`digits`, the sum
-/// of its |s2[i]| >> 7, is within the encoding length limit). False unless both slices have
+/// of its `|s2[i]| >> 7`, is within the encoding length limit). False unless both slices have
 /// n coefficients. As in C the sums are 32-bit: if every magnitude is at
 /// most 840 the squared norm is at most 2n * 840^2 < 2^32 and its sum is
 /// exact; otherwise the top bit of `over` is set and the result is false

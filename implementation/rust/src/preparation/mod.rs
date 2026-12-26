@@ -66,10 +66,10 @@ fn shake<const N: usize>(data: &[u8]) -> [u8; N] {
 /// Caller workspace of the key expansion, the counterpart of the C
 /// `falcon_prepare_q64_tmp` work area, reused across calls. The C function
 /// takes one byte buffer and views parts of it as 32-bit words, `rx` words
-/// and 128-bit words; safe Rust cannot view one byte buffer as several
-/// types, so the workspace holds one vector per word type and the expansion
-/// splits them with slice operations. Contents left by a previous call are
-/// never read.
+/// and 128-bit words. Rust uses separate typed vectors and splits them with
+/// slice operations. The next call does not depend on previous contents.
+/// Call [`ExpandWorkspace::clear`] after the last expansion to reset the
+/// vectors, which retain secret data on return.
 pub struct ExpandWorkspace {
     logn: usize,
     /// The q² transforms of f, g, F and G (4n).
@@ -111,9 +111,9 @@ impl ExpandWorkspace {
         })
     }
 
-    /// Set every word to zero by plain assignment, as the C library clears
-    /// its work blocks before releasing them (not an erasure guarantee; see
-    /// `signing::clear_bytes`).
+    /// Set every word to zero by plain assignment. This does not guarantee
+    /// erasure of temporary copies. The compiler may omit stores if the
+    /// workspace is never read again.
     pub fn clear(&mut self) {
         clear_words(&mut self.transforms, 0);
         clear_words(&mut self.scratch, 0);
@@ -151,7 +151,7 @@ pub fn expanded_key_size(logn: usize) -> Option<usize> {
 /// reciprocal, then the tree. The public key `h = g/f mod q` is computed
 /// from the private key. As in the C library and the published
 /// implementations, the stored hash of the public key is copied without
-/// being recomputed. If the arguments are rejected (encoding, `out` shorter
+/// being recomputed. If the arguments are rejected (wrong header or length, `out` shorter
 /// than the expanded key, a workspace of another degree), `out` is not
 /// written; if a check fails after that, the expanded-key bytes of `out`
 /// are zeroed. Bytes beyond the expanded key are never written. Returns

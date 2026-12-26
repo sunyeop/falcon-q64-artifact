@@ -12,7 +12,7 @@
  *   FALCON_WORD_BYTES * (logn-1) * n/4   internal node multipliers
  *   64 + 40 bytes                public-key hash and secret seed
  * A root component is a signed Q16.64 cell: the low 80 bits of its two's
- * complement Q64 word, little-endian. Expansion rejects |x| >= 2^79. */
+ * complement Q64 word, little-endian. Expansion requires -2^79 <= x < 2^79. */
 #define FALCON_KEY_TAG 0x70
 #define FALCON_WORD_BYTES 8
 #define FALCON_ROOT_CELL_BYTES 10
@@ -47,6 +47,4 @@ static inline void read_root(uint32_t out[3], const uint8_t *cell)
     out[2] = (limb[2] ^ sign) - sign;
 }
 
-/* Length in bytes of the serialized expanded key, or 0 unless logn is 9 or 10. */
-size_t falcon_expanded_key_size(unsigned logn);
 #endif

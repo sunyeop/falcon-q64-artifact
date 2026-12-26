@@ -1,6 +1,6 @@
 /* Q35 seed. With v = d/2^63 in [1,2), its first approximation r of 1/v is
- * the affine function 24/17 - (8/17)v, the same line as the
- * 48/17 - (32/17)b of the public fixed-point code for b = v/2. It reads no
+ * the affine function 24/17 - (8/17)v, half the value of the public
+ * fixed-point approximation 48/17 - (32/17)b at b = v/2. It reads no
  * table and satisfies |1 - v*r| < 1/17 + 3/2^21 < 121/2048, which is all
  * the series below uses. */
 static inline uint64_t short_tree_seed(uint64_t d)
