@@ -5,7 +5,9 @@ Run from the repository root on x86-64 Linux. These checks require Python 3.9 or
 ```sh
 (cd implementation/rust && cargo fetch --locked)
 python3 -B validation/check_implementations.py
+python3 -B validation/check_implementations.py --sampler independent80 --cc gcc --sanitizers
 python3 -B validation/compare_signatures.py --cc gcc clang-18
+python3 -B validation/compare_signatures.py --sampler independent80 --cc gcc clang-18
 python3 -B validation/compare_signatures.py --cc gcc clang-18 --rounds 8 --forced-retry 25000000 53500000
 python3 -B validation/compare_tables.py --cc gcc
 python3 -B validation/pornin_hash.py --pornin PATH_TO_C_FN_DSA_FX32_64_CLONE
@@ -14,7 +16,22 @@ python3 -B validation/selfadj_oracle.py --cc gcc clang-18   # needs python-flint
 
 The scripts build and test a temporary copy of the implementation. They cover the portable C build (`-march=x86-64` without auto-vectorization or SIMD paths), Rust and, where the CPU supports x86-64-v3, the AVX2 C build (`-march=x86-64-v3` with them).
 
-`check_implementations.py` runs the C self-tests (known answers, all 2^20 descriptor prefixes at both degrees, reserve words, tree rounding and clipping, center limits, attempt index, heap clearing) and the Rust tests, then compares the two languages on the known-answer inputs:
+`check_implementations.py` and `compare_signatures.py` select the shared reserve by default. Use `--sampler independent80` to test independent 80-bit inputs. The scripts select the same variant for C and Rust, including the optional sanitized C build. The two variants use different parts of the SHAKE256 stream, so each has its own retry cases and reference transcript.
+
+To compare signing times on the same inputs, run the following for each sampler.
+
+```sh
+for sampler in shared independent80; do
+    python3 -B validation/compare_signatures.py --sampler "$sampler" --cc clang-18 \
+        --rounds 32 --timing-passes 10 --out "${sampler}-results"
+done
+```
+
+Each pair of builds uses the same target architecture. The portable pair disables automatic vectorization in both compilers. The x86-64-v3 pair allows automatic vectorization and the C library's explicit SIMD paths.
+
+The script discards one full warm-up process per language. Each measured pass then starts a fresh process for each language, alternating which runs first. There is no warm-up inside a measured process. The Linux drivers time individual signing calls, excluding expansion, input generation, verification and file I/O. All transcripts must match the previously verified signatures for that sampler. For each degree the console reports the median of the per-process medians. The JSON file records both medians and means for every pass in microseconds per signature. Each call includes any retries.
+
+`check_implementations.py` runs the C self-tests (known answers, all 2^20 shared or 2^16 independent prefixes at both degrees, low-word comparisons, tree rounding and clipping, center limits, attempt index, heap clearing) and the Rust tests, then compares the two languages on the known-answer inputs:
 
 - For the 16 test key pairs, Rust and each C build expand the keys and sign four messages per key. The test compares all 16 expanded keys and all 64 signatures byte for byte and checks their recorded digests. It calls the pinned FN-DSA verifier, compares heap and caller-supplied expansion buffers at five address offsets, and compares single-call and reusable-key signing.
 - An independent Python calculation checks 10 further signatures across both degrees. It derives the salt and hash target, decodes the padded signature, reconstructs the other polynomial from the public key, and checks the coefficient cap and squared norm. Inputs include empty messages, SHAKE block boundaries and a 255-byte context.

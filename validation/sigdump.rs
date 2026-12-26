@@ -1,15 +1,17 @@
 //! Rust half of compare_signatures.py: for each of the 16 test keys, write
 //! the expanded key and ROUNDS signatures. The inputs are those of
-//! compare_signatures.py. Usage: sigdump KEYS ROUNDS OUT
+//! compare_signatures.py. Usage: sigdump KEYS ROUNDS OUT [TIMES]
 use falcon_scalar::preparation::prepare_key_q64;
 use falcon_scalar::signing::{signature_len, SignWorkspace, SigningKey};
 use std::{env, fs, io::{BufWriter, Write}, path::Path};
+use std::time::Instant;
 
 fn main() {
     let args: Vec<_> = env::args_os().collect();
     let keys = Path::new(&args[1]);
     let rounds: u32 = args[2].to_str().unwrap().parse().unwrap();
     let mut out = BufWriter::new(fs::File::create(&args[3]).unwrap());
+    let mut times = args.get(4).map(|path| BufWriter::new(fs::File::create(path).unwrap()));
     for logn in [9_u32, 10] {
         let n = 1_usize << logn;
         for index in 0..8_u32 {
@@ -40,10 +42,18 @@ fn main() {
                     }
                     (ctx, msg, entropy)
                 };
+                let start = times.as_ref().map(|_| Instant::now());
                 key.sign_into(&ctx, &msg, &entropy, &mut sig, &mut work).unwrap();
+                if let (Some(t), Some(f)) = (start, &mut times) {
+                    let elapsed = t.elapsed().as_nanos();
+                    writeln!(f, "{n} {elapsed}").unwrap();
+                }
                 out.write_all(&sig).unwrap();
             }
         }
     }
     out.flush().unwrap();
+    if let Some(mut f) = times {
+        f.flush().unwrap();
+    }
 }

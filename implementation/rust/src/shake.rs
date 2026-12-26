@@ -21,7 +21,6 @@ const RC: [u64; 24] = [
     0x0000000080000001, 0x8000000080008008,
 ];
 
-#[allow(unused_assignments)]
 fn permute(a: &mut [u64; 25]) {
     let (mut t0, mut t1, mut t2, mut t3, mut t4): (u64, u64, u64, u64, u64);
     let (mut tt0, mut tt1, mut tt2, mut tt3): (u64, u64, u64, u64);
@@ -492,7 +491,7 @@ mod tests {
     use sha3::digest::{ExtendableOutput, Update, XofReader};
 
     #[test]
-    fn matches_the_reference_crate_at_every_split() {
+    fn matches_sha3_with_chunked_input_and_output() {
         let mut state = 0x243f_6a88_85a3_08d3u64;
         let mut next = || {
             state ^= state << 13;

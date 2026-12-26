@@ -1,8 +1,10 @@
 # Fixed-Point Falcon
 
-This repository accompanies the [preliminary version (PDF)](paper/falcon_preliminary.pdf) of *SamplerZAC: Fast Rejection-Free Leaf Sampling for Fixed-Point Falcon with Concrete Security*. It contains the C and Rust signers, numerical checks and benchmark data. Both signers sample 128 integers from each 376-byte block of SHAKE256 output, evaluate one Gaussian weight per integer and use an 84-bit grid for the probability intervals.
+This repository accompanies the [preliminary version (PDF)](paper/falcon_preliminary.pdf) of *SamplerZAC: Fast Rejection-Free Leaf Sampling for Fixed-Point Falcon with Concrete Security*. Both signers evaluate one Gaussian weight per draw. The default sampler uses 376 bytes from SHAKE256 for 128 draws with a shared reserve. The [independent variant](implementation/README.md#choosing-a-sampler) uses 80 bits per draw.
 
-The [signing times](results/campaign_20261213_d507414/SUMMARY.md) are measurements of C. Agreement between the two implementations is checked by [byte-for-byte comparisons](validation/README.md) on the test inputs.
+The preliminary paper, numerical certificates and archived Lean translation cover the shared sampler. To reproduce the archived Rust extraction, run `lean/scripts/extract.sh` in a separate checkout of [bc57a00](https://github.com/sunyeop/falcon-q64-artifact/tree/bc57a000b76b683ef68bffb1979d2eadba8cfcd0). The current Rust source adds a compile-time choice of sampler and has not been re-extracted for this archive.
+
+The [archived signing times](results/campaign_20261213_d507414/SUMMARY.md) cover the C implementations. The [C and Rust benchmark](benchmarks/paired/README.md) times both sampler variants alongside Pornin's C signer with the same driver. The [validation tools](validation/README.md) compare expanded keys and signatures byte for byte.
 
 | Question | Reproduce from the repository root |
 |---|---|

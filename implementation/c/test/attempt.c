@@ -38,7 +38,7 @@ static int attempt_result(const falcon_signing_key *k, uint32_t m, uint64_t atte
     uint8_t mu[64], seed[40];
     shake_context stream;
     if (!fndsa_compute_mu(mu, k->hashes, NULL, 0, FNDSA_HASH_ID_RAW, msg, sizeof msg)) exit(3);
-    derive_seed(&stream, seed, k, mu, entropy);
+    derive_hedged_seed(&stream, seed, k, mu, entropy);
     rx *tree = malloc(n * (2 * sizeof(rx) + 5 * sizeof(uint16_t)));
     if (!tree) exit(3);
     struct sign_work w = {tree, NULL, NULL, NULL, NULL, NULL};
@@ -125,7 +125,7 @@ static int check_workspace(const char *dir)
 }
 
 /* First message counter whose attempt `attempt` has result `want`. */
-static uint32_t find(const falcon_signing_key *k, uint64_t attempt, int want)
+static uint32_t find_message_for_attempt_result(const falcon_signing_key *k, uint64_t attempt, int want)
 {
     uint8_t salt[40];
     for (uint32_t m = 0; m < 200000; m++)
@@ -151,7 +151,7 @@ static int check_labels(const falcon_signing_key *k)
     uint8_t msg[4] = {7, 0, 0, 0}, mu[64], seed[40], salt[40], expected[40];
     if (!fndsa_compute_mu(mu, k->hashes, NULL, 0, FNDSA_HASH_ID_RAW, msg, sizeof msg)) return 0;
     shake_context sc;
-    derive_seed(&sc, seed, k, mu, entropy);
+    derive_hedged_seed(&sc, seed, k, mu, entropy);
     for (unsigned c = 1; c <= 2; c++) {
         attempt_result(k, 7, cases[c].attempt, salt);
         shake_init(&sc, 256); shake_inject(&sc, seed, 40); shake_inject(&sc, cases[c].bytes, cases[c].len);
@@ -195,7 +195,7 @@ int main(int argc, char **argv)
     memset(untouched, 0x5a, sizeof untouched);
     /* A failed signing call clears the 666 signature bytes. */
 
-    uint32_t m = find(k, last - 1, 1);
+    uint32_t m = find_message_for_attempt_result(k, last - 1, 1);
     attempt_result(k, m, last - 1, salt);
     if (sign_message(k, m, last - 1, sig, sizeof sig) != sizeof sig || memcmp(sig + 1, salt, 40) ||
         fndsa_verify(sig, sizeof sig, pk, pk_len, NULL, 0, FNDSA_HASH_ID_RAW,
@@ -204,7 +204,7 @@ int main(int argc, char **argv)
     }
     printf("attempt 2^64-2 accepted (message %u): signature with its salt, verified\n", m);
 
-    m = find(k, last - 1, 0);
+    m = find_message_for_attempt_result(k, last - 1, 0);
     memcpy(sig, untouched, sizeof sig);
     if (sign_message(k, m, last - 1, sig, sizeof sig) != 0 || !all_zero(sig, sizeof sig)) {
         fprintf(stderr, "rejected attempt 2^64-2 (message %u): signing did not fail cleanly\n", m); return 6;
@@ -212,7 +212,7 @@ int main(int argc, char **argv)
     printf("attempt 2^64-2 rejected (message %u): signing fails at attempt 2^64-1, output cleared\n", m);
 
     for (int want = 1; want >= 0; want--) {
-        m = find(k, last, want);
+        m = find_message_for_attempt_result(k, last, want);
         memcpy(sig, untouched, sizeof sig);
         if (sign_message(k, m, last, sig, sizeof sig) != 0 || !all_zero(sig, sizeof sig)) {
             fprintf(stderr, "attempt 2^64-1 (message %u): signing did not fail cleanly\n", m); return 7;

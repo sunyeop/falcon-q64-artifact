@@ -3,17 +3,31 @@
 #   make                  portable build: -march=x86-64, no auto-vectorization or SIMD paths
 #   make SIMD=auto        AVX2 build: -march=x86-64-v3 with auto-vectorization and SIMD paths
 #   make test             build and compare with the recorded digests
+#   make test SAMPLER=independent80
+#                         use a separate 80-bit input for each draw
 #   make test SIMD=auto SCALAR_DECODER=1
 #                         AVX2 build with the scalar descriptor decoder
+# Default output: build/simd$(SIMD), or build/independent80/simd$(SIMD).
 # A CFLAGS given on the command line replaces all CFLAGS settings below,
 # including -fPIC and the target flags; CPPFLAGS still apply.
 CC ?= cc
 AR ?= ar
 SIMD ?= 0
-BUILD ?= build/simd$(SIMD)
+SAMPLER ?= shared
 KEYS ?= ../keys
 
 CPPFLAGS += -include src/platform.h -Isrc -Ivendor/c-fn-dsa
+ifeq ($(SAMPLER),shared)
+BUILD ?= build/simd$(SIMD)
+EXPECTED := test/expected-direct.txt
+else ifeq ($(SAMPLER),independent80)
+BUILD ?= build/independent80/simd$(SIMD)
+SAMPLER_CPPFLAGS := -DFALCON_INDEPENDENT80
+EXPECTED := test/expected-independent80.txt
+else
+$(error SAMPLER must be shared or independent80)
+endif
+
 CFLAGS ?= -O3 -DNDEBUG -std=gnu11 -Wall -Wextra
 # fndsa.h of c-fn-dsa defines a static function that most units do not use.
 CFLAGS += -Wno-unused-function -fno-strict-aliasing -fPIC
@@ -36,6 +50,8 @@ ifeq ($(SCALAR_DECODER),1)
 CPPFLAGS += -DFALCON_SCALAR_DECODER
 endif
 
+override CPPFLAGS += $(SAMPLER_CPPFLAGS)
+
 # Key expansion. workspace.c includes candidate_hybrid.c, which includes gram_ntt.c.
 EXPANSION := workspace spectrum selected-tree
 SIGNING := sign_direct_group direct_leaf_group prepare
@@ -48,6 +64,12 @@ OBJS := $(addprefix $(BUILD)/,$(addsuffix .o,$(EXPANSION) $(SIGNING))) \
 all: $(BUILD)/libfalcon_q64.a $(BUILD)/libfalcon_q64.so
 $(BUILD):
 	mkdir -p $@
+# Switching the sampler or decoder in a reused directory must rebuild the leaf.
+LEAF_CONFIG := $(BUILD)/.sampler-$(SAMPLER)-$(if $(filter 1,$(SCALAR_DECODER)),scalar,default)
+$(LEAF_CONFIG): | $(BUILD)
+	$(RM) $(BUILD)/.sampler-shared-* $(BUILD)/.sampler-independent80-*
+	touch $@
+$(BUILD)/direct_leaf_group.o $(BUILD)/sign_direct_group.o: $(LEAF_CONFIG)
 $(BUILD)/%.o: src/%.c Makefile | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 $(BUILD)/vendor_%.o: vendor/c-fn-dsa/%.c Makefile | $(BUILD)
@@ -76,11 +98,11 @@ $(BUILD)/selfadj_dump: test/selfadj_dump.c $(BUILD)/libfalcon_q64.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(BUILD)/libfalcon_q64.a -lm -o $@
 test: $(BUILD)/selftest $(BUILD)/attempt $(BUILD)/erase $(BUILD)/tree
 	$(BUILD)/selftest $(KEYS) > $(BUILD)/digests.txt
-	diff test/expected-direct.txt $(BUILD)/digests.txt
+	diff $(EXPECTED) $(BUILD)/digests.txt
 	$(BUILD)/attempt $(KEYS)
 	$(BUILD)/erase $(KEYS)
 	$(BUILD)/tree
-	@echo "self-test passed: SIMD=$(SIMD)"
+	@echo "self-test passed: SAMPLER=$(SAMPLER) SIMD=$(SIMD)"
 clean:
 	rm -rf build
 -include $(OBJS:.o=.d) $(BUILD)/tree.d

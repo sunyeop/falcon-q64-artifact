@@ -3,7 +3,7 @@ use sha3::{Shake256, digest::{ExtendableOutput, Update, XofReader}};
 use std::{fs, path::Path};
 
 #[test]
-fn native_q64_matches_independent_product_rounded_payloads() {
+fn expanded_keys_match_c_selftest_digests() {
     // SHAKE256 over the eight expanded keys of the C library in fixture order
     // (the expanded-keys lines of c/test/expected-direct.txt).
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))

@@ -1,8 +1,8 @@
 #if defined(__AVX2__) && !defined(FALCON_SCALAR_DECODER)
 #include <immintrin.h>
 #endif
-/* SamplerZAC: two Gaussian draws with the same reciprocal standard deviation
- * (isigma) on an 84-bit probability grid. No data persists between calls. */
+/* SamplerZAC draws two integers with the same reciprocal standard
+ * deviation (isigma). Only the shared variant keeps a reserve counter. */
 #include "direct_leaf.h"
 
 typedef unsigned __int128 u128;
@@ -23,10 +23,10 @@ static inline uint64_t read_chunk(const uint8_t *p,unsigned bytes) {
     return x;
 }
 
-/* Interval starts in cells of 64 prefixes: the cell of a 20-bit prefix is
- * its high 14 bits. Interval j (0 <= j < 36) belongs to the offset
+/* The high 14 bits of a prefix select one of 16384 table units.
+ * Interval j (0 <= j < 36) belongs to the offset
  * 18 - floor(j/2), on the far side of the nearest integer for even j and on
- * the near side for odd j. It covers the cells from starts[j] to
+ * the near side for odd j. It covers units starts[j] through
  * starts[j+1]-1 (16383 for j = 35); starts[j] = j for j <= 22. The interval
  * partition of a degree serves all centers. */
 static const uint16_t leaf_starts_512[36] = {
@@ -38,20 +38,23 @@ static const uint16_t leaf_starts_1024[36] = {
     24, 29, 42, 73, 144, 294, 587, 1116, 2001, 3369, 5322, 7965, 11708
 };
 
-/* Cell descriptor of a prefix in interval j: bits 0-19 hold the row
- * prefix - 64*starts[j] inside the interval, bits 20-23 are zero, and
- * bits 24-31 hold the signed offset (j odd ? 1 : -1) * (18 - floor(j/2))
- * in two's complement. The decoders below compute it without branches or
- * secret memory indices. The AVX2 decoder is a C-only backend; defining
- * FALCON_SCALAR_DECODER selects the scalar decoder in an AVX2 build. */
+/* Each descriptor stores the prefix relative to its interval start in
+ * the low bits and (j odd ? 1 : -1) * (18 - floor(j/2)) in the high byte.
+ * The decoders compare against the same public boundaries on every draw. */
+enum { ROW_BITS = FALCON_PREFIX_BITS - 14 };
 #if defined(__AVX2__) && !defined(FALCON_SCALAR_DECODER)
 static inline __attribute__((always_inline)) void
 decode_cells(uint8_t *p, const uint16_t *starts)
 {
+#ifndef FALCON_INDEPENDENT80
     const __m256i mask = _mm256_set1_epi32(0xfffff);
     const __m128i spread = _mm_setr_epi8(0, 1, 2, -1, 2, 3, 4, -1, 5, 6, 7, -1, 7, 8, 9, -1);
     const __m256i shifts = _mm256_setr_epi32(0, 4, 0, 4, 0, 4, 0, 4);
-    for (unsigned z = 0; z < 128; z += 8) {
+#endif
+    for (unsigned z = 0; z < FALCON_GROUP_DRAWS; z += 8) {
+#ifdef FALCON_INDEPENDENT80
+        __m256i prefix = _mm256_cvtepu16_epi32(_mm_loadu_si128((const __m128i *)(p + 2*z)));
+#else
         /* Eight prefixes occupy 20 bytes; each 16-byte load stays inside
          * the 376 random bytes. */
         const uint8_t *q = p + 5*z/2;
@@ -59,8 +62,9 @@ decode_cells(uint8_t *p, const uint16_t *starts)
         __m128i hi = _mm_shuffle_epi8(_mm_loadu_si128((const __m128i *)(q + 10)), spread);
         __m256i prefix = _mm256_and_si256(mask, _mm256_srlv_epi32(
             _mm256_inserti128_si256(_mm256_castsi128_si256(lo), hi, 1), shifts));
-        __m256i cell = _mm256_srli_epi32(prefix, 6);
-        /* (index << 14) + start, first for the one-cell intervals. */
+#endif
+        __m256i cell = _mm256_srli_epi32(prefix, ROW_BITS);
+        /* (index << 14) + start, first for intervals of one unit. */
         __m256i v = _mm256_min_epi32(cell, _mm256_set1_epi32(22));
         v = _mm256_add_epi32(_mm256_slli_epi32(v, 14), v);
         for (unsigned i = 23; i < 36; i++) {
@@ -70,7 +74,7 @@ decode_cells(uint8_t *p, const uint16_t *starts)
         }
         __m256i index = _mm256_srli_epi32(v, 14);
         __m256i row = _mm256_sub_epi32(prefix,
-            _mm256_slli_epi32(_mm256_and_si256(v, _mm256_set1_epi32(16383)), 6));
+            _mm256_slli_epi32(_mm256_and_si256(v, _mm256_set1_epi32(16383)), ROW_BITS));
         __m256i radius = _mm256_sub_epi32(_mm256_set1_epi32(18), _mm256_srli_epi32(index, 1));
         __m256i sign = _mm256_sub_epi32(_mm256_slli_epi32(
             _mm256_and_si256(index, _mm256_set1_epi32(1)), 1), _mm256_set1_epi32(1));
@@ -91,12 +95,12 @@ static inline uint32_t select32(uint32_t bit, uint32_t yes, uint32_t no)
     return no ^ ((yes ^ no) & mask);
 }
 
-/* The intervals below 22 have one cell each; the 13 boundaries from
- * interval 23 on are compared in turn. */
+/* Intervals 0 through 21 span one table unit each. Compare against
+ * the remaining 13 boundaries, starting with interval 23. */
 static inline __attribute__((always_inline)) uint32_t
 descriptor(uint32_t prefix, const uint16_t *starts)
 {
-    uint32_t cell = prefix >> 6;
+    uint32_t cell = prefix >> ROW_BITS;
     uint32_t first = select32(cell < 22, cell, 22);
     uint32_t index = first, start = first;
     for (unsigned i = 23; i < 36; i++) {
@@ -108,34 +112,41 @@ descriptor(uint32_t prefix, const uint16_t *starts)
      * 256 - radius on the far side. */
     uint32_t radius = 18 - (index >> 1);
     uint32_t offset = select32(index & 1, radius, 256 - radius);
-    return (offset << 24) | (prefix - (start << 6));
+    return (offset << 24) | (prefix - (start << ROW_BITS));
 }
 
 static inline __attribute__((always_inline)) void
 decode_cells(uint8_t *p, const uint16_t *starts)
 {
-    for (unsigned i = 0; i < 64; i++) {
-        uint64_t pair = read_chunk(p + 5*i, 5);
+    const unsigned pair_bytes = 2 * FALCON_PREFIX_BITS / 8;
+    const uint32_t mask = (1u << FALCON_PREFIX_BITS) - 1;
+    for (unsigned i = 0; i < FALCON_GROUP_PAIRS; i++) {
+        uint64_t pair = read_chunk(p + pair_bytes*i, pair_bytes);
         uint32_t d[2];
-        d[0] = descriptor((uint32_t)pair & 0xfffff, starts);
-        d[1] = descriptor((uint32_t)(pair >> 20), starts);
+        d[0] = descriptor((uint32_t)pair & mask, starts);
+        d[1] = descriptor((uint32_t)(pair >> FALCON_PREFIX_BITS), starts);
         memcpy(p + FALCON_GROUP_CELL_OFFSET + 8*i, d, 8);
     }
 }
 #endif
 
-void pooled_decode(void *scratch, unsigned logn)
+void q64_decode_block(void *scratch, unsigned logn)
 {
     /* The degree is public. */
     if (logn == 10) decode_cells(scratch, leaf_starts_1024);
     else decode_cells(scratch, leaf_starts_512);
 }
 
-static inline int32_t one_draw(uint64_t scaled_v2, uint64_t scale,
-        uint64_t mu, uint32_t cell, unsigned *used, const uint8_t *storage)
+static inline int32_t draw_one(uint64_t scaled_v2, uint64_t scale,
+        uint64_t mu, uint32_t cell,
+#ifdef FALCON_INDEPENDENT80
+        uint64_t low_word)
+#else
+        unsigned *used, const uint8_t *storage)
+#endif
 {
     uint64_t flip=mu>>63, d=(mu^(0-flip))+flip;
-    uint64_t rel = cell & 0xfffff;
+    uint64_t rel = cell & ((1u << FALCON_PREFIX_BITS) - 1);
     /* offset*2^58 - d/2^6 modulo 2^64 only needs the low six offset bits;
      * its absolute value is the Q58 distance to the chosen integer. */
     uint64_t signed_dist = ((uint64_t)(cell >> 24) << 58) - (d >> 6);
@@ -158,18 +169,29 @@ static inline int32_t one_draw(uint64_t scaled_v2, uint64_t scale,
     u = mulhi64(u,u);
     u = mulhi64(u,u);
     uint64_t m=mulhi64(scale,u);
-    /* The endpoint m*2^(20-power) on the 84-bit grid: 20 high bits and a
-     * 64-bit low word. */
+    /* Split floor(m * 2^(prefix_bits - power)) into a high part and a
+     * low word. Limit the shifts to 0..63 and mask out underflow. */
+#ifdef FALCON_INDEPENDENT80
+    uint64_t cut_hi = (m >> ((power + 48) & 63)) & (0-(uint64_t)(power < 16));
+    uint64_t endpoint_low_word = m >> ((power - 16) & 63);
+    uint64_t left = m << ((16 - power) & 63);
+#else
     uint64_t cut_hi = (m >> ((power + 44) & 63)) & (0-(uint64_t)(power < 20));
     uint64_t endpoint_low_word = m >> ((power - 20) & 63);
     uint64_t left = m << ((20 - power) & 63);
+#endif
 #if defined(__x86_64__)
-    __asm__("cmpl $20,%1; cmovbq %2,%0" : "+r"(endpoint_low_word) : "r"(power), "r"(left) : "cc");
+    __asm__("cmpl %3,%1; cmovbq %2,%0" : "+r"(endpoint_low_word)
+            : "r"(power), "r"(left), "i"(FALCON_PREFIX_BITS) : "cc");
 #else
-    uint64_t select_left = 0-(uint64_t)(power < 20);
+    uint64_t select_left = 0-(uint64_t)(power < FALCON_PREFIX_BITS);
     __asm__("" : "+r"(select_left));
     endpoint_low_word ^= (left ^ endpoint_low_word) & select_left;
 #endif
+#ifdef FALCON_INDEPENDENT80
+    uint64_t cut_lo = endpoint_low_word & (0-(uint64_t)(power < 80));
+    unsigned take = (rel < cut_hi) | ((rel == cut_hi) & (low_word < cut_lo));
+#else
     uint64_t cut_lo = endpoint_low_word & (0-(uint64_t)(power < 84));
     unsigned equal=(rel==cut_hi);
     uint64_t tail=UINT64_MAX;
@@ -226,29 +248,42 @@ static inline int32_t one_draw(uint64_t scaled_v2, uint64_t scale,
     unsigned fits=tail<cut_lo;
     *used+=equal;
     unsigned take=(rel<cut_hi)|(equal&fits);
+#endif
     int32_t offset = (int32_t)((cell >> 24) ^ 128u) - 128;
     int32_t chosen = offset & -(int32_t)take;
     return (int32_t)flip + ((chosen ^ -(int32_t)flip) + (int32_t)flip);
 }
 
 
-void pooled_draw(uint64_t isigma,const uint64_t mu[2],int32_t out[2],void *scratch,unsigned slot) {
-    uint8_t *p=scratch;
-    unsigned *counter=(void *)(p+376);
-    unsigned used=*counter;
-    const uint8_t *cells=p+FALCON_GROUP_CELL_OFFSET+slot*8;
-    uint64_t v2=mulhi64(isigma,isigma);
-    uint64_t scaled=mulhi64(v2,UINT64_C(13306513097844322492));
-    uint64_t scale=mulhi64(isigma,UINT64_C(7359186146747302452));
+void q64_draw_pair(uint64_t isigma, const uint64_t mu[2], int32_t out[2],
+                   void *scratch, unsigned slot)
+{
+    uint8_t *p = scratch;
+#ifdef FALCON_INDEPENDENT80
+    const uint8_t *low = p + FALCON_GROUP_PREFIX_BYTES + 16*slot;
+#else
+    unsigned used;
+    memcpy(&used, p + FALCON_GROUP_RANDOM_BYTES, sizeof used);
+#endif
+    const uint8_t *cells = p + FALCON_GROUP_CELL_OFFSET + 8*slot;
+    uint64_t v2 = mulhi64(isigma, isigma);
+    uint64_t scaled = mulhi64(v2, UINT64_C(13306513097844322492));
+    uint64_t scale = mulhi64(isigma, UINT64_C(7359186146747302452));
 #if defined(__GNUC__) && !defined(__clang__) && defined(__x86_64__)
     _Pragma("GCC unroll 2")
 #elif defined(__clang__)
     _Pragma("clang loop unroll(full)")
 #endif
-    for(unsigned j=0;j<2;j++) {
+    for (unsigned j = 0; j < 2; j++) {
         uint32_t cell;
-        memcpy(&cell,cells+4*j,4);
-        out[j]=one_draw(scaled,scale,mu[j],cell,&used,p);
+        memcpy(&cell, cells + 4*j, 4);
+#ifdef FALCON_INDEPENDENT80
+        out[j] = draw_one(scaled, scale, mu[j], cell, read_chunk(low + 8*j, 8));
+#else
+        out[j] = draw_one(scaled, scale, mu[j], cell, &used, p);
+#endif
     }
-    *counter=used;
+#ifndef FALCON_INDEPENDENT80
+    memcpy(p + FALCON_GROUP_RANDOM_BYTES, &used, sizeof used);
+#endif
 }

@@ -4,16 +4,11 @@ from fractions import Fraction as F
 from functools import cache
 import hashlib
 import json
-from locations import DATA, IMPLEMENTATION, OUTPUT
 from pathlib import Path
 import re
-import sys
-
-
 from flint import arb, arb_mat, ctx
 
-HERE = Path(__file__).resolve().parent
-
+from locations import IMPLEMENTATION, OUTPUT
 import rounded_transfer as rt
 from parameter_checks import DIRECT_NORM_LIMIT
 

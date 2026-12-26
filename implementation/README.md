@@ -6,8 +6,20 @@ division and no secret-dependent table lookup. The signatures use the padded
 raw-message format verified by Pornin's fixed-point FN-DSA implementation
 at revision `10e9c031`.
 
-The C and Rust signers use SamplerZAC, a 37-value direct sampler. Both read 376
-consecutive SHAKE256 bytes per 128 integers and accept the same expanded keys.
+## Choosing a sampler
+
+C and Rust select the sampler at build time. Both variants use the same API,
+expanded keys, signature format and verifier. With identical signing inputs,
+the two languages agree byte for byte within a variant. Switching variants
+changes how the sampler reads SHAKE256 output and generally changes the signature.
+
+| SamplerZAC variant | C build in `c/` | Rust build in `rust/` | Bytes per block | Draws |
+|---|---|---|---:|---:|
+| Shared reserve (default) | `make` | `cargo build --release --locked` | 376 | 128 |
+| Independent 80-bit inputs | `make SAMPLER=independent80` | `cargo build --release --locked --features independent80` | 640 | 64 |
+
+C writes the libraries to `build/simd0` or `build/independent80/simd0`.
+With `SIMD=auto` the last directory is `simdauto` in both cases.
 
 ## Layout
 
@@ -57,33 +69,41 @@ Linux on x86-64 with GCC or Clang.
 cd c
 make test                # portable build: -march=x86-64, no auto-vectorization or SIMD paths
 make test SIMD=auto      # AVX2 build: -march=x86-64-v3 with auto-vectorization and SIMD paths
+make test SAMPLER=independent80
+make test SAMPLER=independent80 SIMD=auto
 ```
 
 In the portable build the Makefile disables the loop and SLP vectorizers
 (`-fno-vectorize -fno-slp-vectorize` for Clang, `-fno-tree-vectorize
--fno-tree-slp-vectorize` for GCC). `make test` checks the leaf's descriptor
-decoder on every 20-bit prefix at both degrees and its use of the seventh and
-of an exhausted reserve word; expands all sixteen keys through both expansion
-entry points, signs four messages with each expanded key, checks every
-signature with the c-fn-dsa verifier, and compares digests of the expanded
-keys and signatures with `test/expected-direct.txt`. The portable and AVX2
-builds give the same digests. `test/attempt.c` checks the last attempt
+-fno-tree-slp-vectorize` for GCC). At each degree, the C tests check all
+prefixes. They also check the last and exhausted reserve words in the default
+build and the cutoff at every low-word position in the independent build.
+They expand all sixteen keys through both expansion entry points, sign four
+messages per key and check each signature with the c-fn-dsa verifier.
+The portable and AVX2 builds must match `test/expected-direct.txt` or
+`test/expected-independent80.txt` for the selected sampler.
+`test/attempt.c` checks the last attempt
 indices and center limits. `test/tree.c` checks the diagonal interval, leaf
 rounding and clipping. `test/erase.c` checks that the heap blocks of `falcon_prepare_q64`
 are cleared before they are freed, also after a failure.
 
 The AVX2 build decodes the sampler descriptors with a C-only AVX2 routine.
-Defining `FALCON_SCALAR_DECODER` selects the scalar decoder, which the Rust
-crate also uses, while the expansion keeps its AVX2 transforms.
+Set `SCALAR_DECODER=1` to use the scalar decoder while retaining the AVX2
+transforms. Rust uses scalar source code and permits compiler vectorization
+unless disabled by the build flags.
 
 ## Building and testing the Rust crate
 
 ```sh
 cd rust
 cargo test --release --locked
+cargo test --release --locked --features independent80
 ```
 
 The crate pins Rust 1.100.0 for ordinary builds with rustup.
+Both modular transforms use the same butterfly operations at every stage.
+The code specializes widths 1, 2, 4 and 8 so the compiler can vectorize
+short groups without architecture-specific intrinsics.
 `tests/preparation.rs` checks the expanded-key digests and `tests/signing.rs`
 checks the signature digests for the same 16 keys and four messages per key as the
 C self-test. The [cross-language checks](../validation/README.md) compare
@@ -91,20 +111,23 @@ the outputs byte for byte and verify the signatures.
 
 ## Sampling and accuracy
 
-The direct leaf consumes 376 SHAKE256 bytes per 128 integers. Each integer
-gets a 20-bit prefix, decoded once per block into its interval (one public
-layout of 2^14 cells per degree) and its row in that interval. A draw
-compares a uniform 84-bit integer U, the prefix followed by a 64-bit word,
-with the endpoint of its interval; seven additional 64-bit words supply the
-low 64 bits of U when the prefix row matches the endpoint. Each pair shares
-the width calculation, and each integer requires one Gaussian weight, computed
-without tables.
-If all seven words have been used, a subsequent boundary match returns the
-nearest integer. The group finishes without refilling early or retrying.
-The C leaf keeps the 128 decoded descriptors in its scratch area
-(bytes 384 to 895), while the Rust leaf keeps them in its `LeafGroup` state
-because the recursive Rust walk does not pass the free tree and `z0` buffers to
-the leaf.
+SamplerZAC chooses one of 36 neighbors of the nearest integer. The upper
+14 bits of the prefix locate the interval. The signer computes one Gaussian
+weight and returns the neighbor if the position in the interval is strictly
+below the cutoff. Otherwise it returns the nearest integer.
+
+* **Independent inputs.** The first 128 bytes store 64 little-endian 16-bit
+  prefixes. The next 512 bytes store 64 little-endian 64-bit words. Draw
+  `i` uses `(prefix[i] << 64) + word[i]`. There is no reserve or counter.
+* **Shared reserve.** The first 320 bytes store 128 packed 20-bit prefixes.
+  If the position matches the upper 20 bits of the cutoff, the sampler uses
+  the next of seven 64-bit words to resolve the comparison. After the seventh
+  word, further matches return the nearest integer.
+
+The C leaf uses 896 bytes of existing workspace in either build. Its four-byte
+descriptors start at offset 640 for the independent sampler and 384 for the
+shared sampler. Rust stores the block and descriptors in `LeafGroup`.
+
 A complete signature candidate that fails the norm, coefficient or encoding
 gate starts a new attempt with a fresh salt, as in Falcon+ (Fouque et al., EUROCRYPT 2026). With
 `S_k = SHAKE256(f ‖ g)[40]` (f and g as encoded in the
@@ -116,7 +139,7 @@ both centers from that salt. LEB128(j) is the byte j for j < 128. The attempt
 index is a checked 64-bit counter: attempt 2^64-1 fails, also with an accepted
 candidate, so the index never wraps. There is no other attempt limit; the
 signature carries the salt of the accepted attempt.
-The [numerical checks](../checks/README.md) give the direct leaf bound at its
+The [numerical checks](../checks/README.md) give the shared sampler bound at its
 supplied center and width.
 
 ## Interface

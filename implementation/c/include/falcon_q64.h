@@ -12,6 +12,11 @@
  * raw-message format verified by Pornin's fixed-point FN-DSA implementation
  * at revision 10e9c031.
  *
+ * The build selects SamplerZAC with a shared reserve (default) or independent
+ * 80-bit inputs (make SAMPLER=independent80). Both accept the same expanded
+ * keys. Given the same signing inputs, the two builds generally produce
+ * different signatures.
+ *
  * Expanded-key length in bytes for degree n = 2^logn:
  *   105 + 14*n + 8*(n + (logn-1)*n/4),
  * where 14*n covers h, f and F (4*n) and the root components, a signed

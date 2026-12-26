@@ -1,35 +1,15 @@
-"""Check the generator norm and the scalar pre-rounding error with exact rationals."""
+"""Check the generator norm bound with exact rational arithmetic."""
 
-from ast import Assign, Name, literal_eval, parse
 from fractions import Fraction as F
-from math import ceil, comb, factorial, floor, isqrt
-from pathlib import Path
-import re
-from parameter_checks import L, SCALAR_PARAMETERS
+from math import ceil, floor, isqrt
 
-H, Q = 2**64, 12289
+Q = 12289
 
-def pow2_upper(k100, bits=256):
-    """Least multiple of 2^-bits that is at least 2^(-k100/100), found with integers."""
-    target, lo, hi = 2**(100*bits - k100), 0, 2**bits
-    while lo < hi:
-        mid = (lo + hi) // 2
-        lo, hi = (lo, mid) if mid**100 >= target else (mid + 1, hi)
-    return F(lo, 2**bits)
-
-EXP_WORD_REL_ERROR = F(1, 2**51)
-
-DELTA = F(34, 2**127)
-
-DELTA_4 = F("7.604e-20")
-
-ROOT_RESIDUAL = F("1.022e-19")
-
-WIDTH_SCALES = {512: 111301560193809557, 1024: 109548670169493017}
 
 def sqrt_upper(x):
     """Upper dyadic bound on the nonnegative square root."""
     return F(isqrt(floor(x * 2**160)) + 1, 2**80)
+
 
 def check_generator(n):
     unit = F(1, 2**32)

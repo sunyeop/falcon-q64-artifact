@@ -69,6 +69,7 @@ def build_ours(work, cc, name, profile):
                                 ("instrumented", phase_src, ["-DFALCON_PHASES", "-I", str(HERE)])):
         build_dir = profile / f"ours_{variant}"
         run_logged(["make", "-j4", "-C", src, "CC=" + cc, "SIMD=" + simd, "BUILD=" + str(build_dir),
+                    "SAMPLER=shared", "SCALAR_DECODER=0",
                     "CFLAGS=" + " ".join(common + extra), str(build_dir / "libfalcon_q64.a")])
         archives[variant] = build_dir / "libfalcon_q64.a"
         objs = library_objects(build_dir)

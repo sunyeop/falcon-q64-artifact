@@ -4,5 +4,9 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 
+[features]
+# Use a separate 80-bit input for every draw instead of a shared reserve.
+independent80 = []
+
 [dev-dependencies]
 sha3 = { version = "0.10.8", default-features = false }

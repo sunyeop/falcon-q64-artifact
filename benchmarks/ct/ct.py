@@ -137,6 +137,7 @@ def build(cc, simd, src, out):
         arch, flags = "-march=x86-64", "-march=x86-64 -fno-tree-vectorize -fno-tree-slp-vectorize"
     cflags = f"{BASE} {flags}"
     run_logged(["make", "-j4", "-C", src, f"CC={cc}", f"SIMD={simd}", f"BUILD={out}", f"CFLAGS={cflags}",
+                "SAMPLER=shared", "SCALAR_DECODER=0",
                 str(out / "libfalcon_q64.a")])
     for driver in ("ct_sign", "ct_expand"):
         run_logged([cc, "-O2", "-g", arch, f"-I{src}/include", f"-I{src}/vendor/c-fn-dsa", HERE / f"{driver}.c",

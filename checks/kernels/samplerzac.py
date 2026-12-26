@@ -317,7 +317,12 @@ def certify_leaf():
     assert re.search(rf"FALCON_GROUP_PAIRS\s*=\s*{POSITIONS//2}\b", interface)
     assert re.search(rf"FALCON_GROUP_RANDOM_BYTES\s*=\s*{group_bytes}\b", interface)
     assert re.search(rf"FALCON_GROUP_SCRATCH_BYTES\s*=\s*{group_bytes+8+4*POSITIONS}\b", interface)
-    assert re.search(r"pub\(crate\) const BLOCK_BYTES: usize = (\d+);", rust)[1] == str(group_bytes)
+    # This certificate covers the default shared-reserve configuration.
+    # Check the feature guards as well as the literals, regardless of source order.
+    for name, value in (("PREFIX_BITS", PREFIX_BITS), ("BLOCK_BYTES", group_bytes), ("BLOCK_DRAWS", POSITIONS)):
+        guard = '#[cfg(not(feature = "independent80"))]'
+        declaration = f"const {name}: u32" if name == "PREFIX_BITS" else f"pub(crate) const {name}: usize"
+        assert f"{guard}\n{declaration} = {value};" in rust, name
     weight_error, rounding, approximation_bits = certify_weight(source, rust)
     certify_slots(source, rust, selftest, header)
     offsets = [int(i) for i in re.findall(r"read_chunk\(storage\+(\d+),8\)", source)]
@@ -328,8 +333,10 @@ def certify_leaf():
                    "(0-(uint64_t)(power < 84))", "m >> ((power + 44) & 63)", "m >> ((power - 20) & 63)",
                    "m << ((20 - power) & 63)"):
         assert needle in source, needle
-    for needle in ("let mut value = u64::MAX;", "(reserve_word < low)", "mask(power < 84)", "mass.wrapping_shr(power + 44)",
-                   "mass.wrapping_shl(20u32.wrapping_sub(power))", "mass.wrapping_shr(power.wrapping_sub(20))"):
+    for needle in ("let mut value = u64::MAX;", "(word < low)", "mask(power < 64 + PREFIX_BITS)",
+                   "mass.wrapping_shr(power + (64 - PREFIX_BITS))", "mask(power < PREFIX_BITS)",
+                   "mass.wrapping_shl(PREFIX_BITS.wrapping_sub(power))",
+                   "mass.wrapping_shr(power.wrapping_sub(PREFIX_BITS))"):
         assert needle in rust, needle
     assert "SUFFIX_MASK" not in rust and "UINT64_MAX >> 4" not in source
     weight_bits = int((-1000*weight_error.log()/arb(2).log()).lower().floor().unique_fmpz())

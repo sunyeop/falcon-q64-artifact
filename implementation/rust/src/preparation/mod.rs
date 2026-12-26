@@ -294,10 +294,10 @@ mod tests {
     use super::{prepare_key_q64, prepare_key_q64_into, ExpandWorkspace};
     use alloc::vec;
 
-    /// Every workspace word set to a nonzero pattern before the call: the
-    /// expansion never reads a word it has not written in the same call.
+    /// Compare expansion with a pseudorandom workspace pattern to expansion
+    /// with a fresh workspace.
     #[test]
-    fn expansion_does_not_read_stale_workspace_words() {
+    fn expansion_matches_with_prefilled_workspace() {
         let keys = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../keys");
         for (n, logn) in [(512usize, 9usize), (1024, 10)] {
             for i in [0usize, 5] {

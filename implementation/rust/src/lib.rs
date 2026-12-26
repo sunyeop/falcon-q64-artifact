@@ -1,6 +1,10 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+//! Fixed-point Falcon signing. The default SamplerZAC implementation shares
+//! seven reserve words among 128 draws. The `independent80` feature gives
+//! each draw its own 80 bits. Both variants use the same expanded keys.
+
 extern crate alloc;
 
 mod direct_group;

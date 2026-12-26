@@ -65,6 +65,7 @@ def build(work, cc, name, families):
     run_logged([cc, "-O2", "-shared", "-fPIC", harness / "clock_api.c", "-o", out / "clock.so"])
     src = work / "ours/implementation/c"
     argv = ["make", "-j4", "-C", src, "CC=" + cc, "SIMD=" + simd, "BUILD=" + str(out / "ours"),
+            "SAMPLER=shared", "SCALAR_DECODER=0",
             "CFLAGS=" + " ".join(common), "KEYS=" + str(work / "ours/implementation/keys")]
     # Use the same objects in the self-tests and the shared library.
     run_logged(argv + ["test"])

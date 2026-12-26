@@ -1,11 +1,8 @@
-/* Self-test: check the leaf's prefix decoder on every 20-bit prefix and its
- * use of the seventh and of an exhausted reserve word, expand the sixteen
- * test keys, sign with each expanded key, verify
- * every signature with the c-fn-dsa verifier, and print digests of the
- * expanded keys and of the signatures.
+/* Check every prefix and exercise the sampler at its rounding boundary.
+ * Expand all sixteen keys, sign and verify each signature with c-fn-dsa,
+ * and print digests of the expanded keys and signatures.
  *
- * Usage: selftest KEYS_DIRECTORY
- * Compare the resulting digests with test/expected-direct.txt. */
+ * Usage: selftest KEYS_DIRECTORY */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,39 +24,73 @@ static const unsigned cell_starts_1024[36] = {
     24, 29, 42, 73, 144, 294, 587, 1116, 2001, 3369, 5322, 7965, 11708
 };
 
-/* pooled_decode against its definition: prefix p lies in interval
- * j = max{i : 64*starts[i] <= p}; the descriptor holds p - 64*starts[j] and,
- * in its top byte, the offset (j odd ? 1 : -1)*(18 - j/2). */
-static int check_cells(void)
+/* Find the interval containing each prefix by searching from the end
+ * of the table. Compare its relative position and signed offset. */
+static int check_prefix_descriptors(void)
 {
     static uint8_t block[FALCON_GROUP_SCRATCH_BYTES];
+    const uint32_t limit = 1u << FALCON_PREFIX_BITS;
+    const uint32_t rows = limit / 16384;
+    const unsigned pair_bytes = 2 * FALCON_PREFIX_BITS / 8;
     for (unsigned logn = 9; logn <= 10; logn++) {
         const unsigned *starts = logn == 9 ? cell_starts_512 : cell_starts_1024;
-        for (uint32_t base = 0; base < (1u << 20); base += 128) {
-            for (unsigned i = 0; i < 64; i++) {
-                uint64_t pair = (uint64_t)(base + 2*i) | (uint64_t)(base + 2*i + 1) << 20;
-                for (unsigned b = 0; b < 5; b++) block[5*i + b] = (uint8_t)(pair >> (8*b));
+        for (uint32_t base = 0; base < limit; base += FALCON_GROUP_DRAWS) {
+            for (unsigned i = 0; i < FALCON_GROUP_PAIRS; i++) {
+                uint64_t pair = (base + 2*i) | ((uint64_t)(base + 2*i + 1) << FALCON_PREFIX_BITS);
+                for (unsigned b = 0; b < pair_bytes; b++) {
+                    block[pair_bytes*i + b] = (uint8_t)(pair >> (8*b));
+                }
             }
-            pooled_decode(block, logn);
-            for (unsigned i = 0; i < 128; i++) {
+            q64_decode_block(block, logn);
+            for (unsigned i = 0; i < FALCON_GROUP_DRAWS; i++) {
                 uint32_t prefix = base + i, cell;
                 unsigned j = 35;
-                while (64*starts[j] > prefix) j--;
+                while (rows*starts[j] > prefix) j--;
                 int offset = (j & 1 ? 1 : -1) * (18 - (int)(j/2));
                 memcpy(&cell, block + FALCON_GROUP_CELL_OFFSET + 4*i, 4);
-                if (cell != (((uint32_t)offset & 0xff) << 24 | (prefix - 64*starts[j]))) return 0;
+                if (cell != (((uint32_t)offset & 0xff) << 24 | (prefix - rows*starts[j]))) return 0;
             }
         }
     }
     return 1;
 }
 
+#ifdef FALCON_INDEPENDENT80
+/* For Falcon-512 at center zero, the absolute cutoff for -6 is
+ * 0x0075d8dda0eae6ea3ec0 on the 80-bit grid. For each draw in turn,
+ * put just its input one unit below the cutoff. Equality returns zero. */
+static int check_cutoff_boundary(void)
+{
+    uint8_t block[FALCON_GROUP_SCRATCH_BYTES];
+    const uint64_t centers[2] = {0, 0};
+    const uint64_t cutoff = UINT64_C(0xd8dda0eae6ea3ec0);
+    for (unsigned i = 0; i < 64; i++) {
+        block[2*i] = 0x75;
+        block[2*i+1] = 0;
+        for (unsigned b = 0; b < 8; b++) {
+            block[128 + 8*i + b] = (uint8_t)(cutoff >> (8*b));
+        }
+    }
+    q64_decode_block(block, 9);
+    for (unsigned i = 0; i < 64; i++) {
+        block[128 + 8*i]--;
+        for (unsigned slot = 0; slot < 32; slot++) {
+            int32_t out[2];
+            q64_draw_pair(UINT64_C(0xaaaaaaaaaaaaaaaa), centers, out, block, slot);
+            if (out[0] != (2*slot == i ? -6 : 0) ||
+                out[1] != (2*slot+1 == i ? -6 : 0)) return 0;
+        }
+        block[128 + 8*i]++;
+    }
+    return 1;
+}
+#else
 /* The vectors of the Rust unit test: Falcon-512, isigma word 0xaaaa...aaaa,
  * centers 0, slot 63. Its two equal prefixes 0x0075d fall on the equality
  * row of offset -6, whose low endpoint word is 0x8dda0eae6ea3ec00. With six
  * reserve words used, the seventh decides the first draw and the second draw
  * finds the reserve exhausted; with seven used, both find it exhausted. */
-static int check_reserve(void)
+static int check_cutoff_boundary(void)
 {
     static const struct { uint64_t word; unsigned used, after; int32_t first; } cases[3] = {
         {UINT64_C(0x8dda0eae6ea3ebff), 6, 8, -6},
@@ -72,17 +103,19 @@ static int check_reserve(void)
         memset(block, 0, sizeof block);
         memcpy(block + 315, prefixes, sizeof prefixes);
         for (unsigned b = 0; b < 8; b++) block[368 + b] = (uint8_t)(cases[i].word >> (8 * b));
-        pooled_decode(block, 9);
+        q64_decode_block(block, 9);
         unsigned used = cases[i].used;
         memcpy(block + FALCON_GROUP_RANDOM_BYTES, &used, sizeof used);
         const uint64_t centers[2] = {0, 0};
         int32_t out[2];
-        pooled_draw(UINT64_C(0xaaaaaaaaaaaaaaaa), centers, out, block, 63);
+        q64_draw_pair(UINT64_C(0xaaaaaaaaaaaaaaaa), centers, out, block, 63);
         memcpy(&used, block + FALCON_GROUP_RANDOM_BYTES, sizeof used);
         if (out[0] != cases[i].first || out[1] != 0 || used != cases[i].after) return 0;
     }
     return 1;
 }
+
+#endif
 
 static uint8_t *load(const char *dir, const char *kind, unsigned n, unsigned index, size_t *len)
 {
@@ -109,8 +142,8 @@ static void print_digest(const char *label, shake_context *sc)
 int main(int argc, char **argv)
 {
     if (argc != 2) { fprintf(stderr, "usage: selftest KEYS_DIRECTORY\n"); return 2; }
-    if (!check_cells()) { fprintf(stderr, "prefix decoder mismatch\n"); return 8; }
-    if (!check_reserve()) { fprintf(stderr, "reserve-word mismatch\n"); return 9; }
+    if (!check_prefix_descriptors()) { fprintf(stderr, "prefix decoder mismatch\n"); return 8; }
+    if (!check_cutoff_boundary()) { fprintf(stderr, "sampler boundary mismatch\n"); return 9; }
     for (unsigned logn = 9; logn <= 10; logn++) {
         const unsigned n = 1u << logn;
         const size_t out_len = falcon_expanded_key_size(logn);

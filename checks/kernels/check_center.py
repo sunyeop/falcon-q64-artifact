@@ -1,7 +1,7 @@
 """Affine norm bounds for the sampling traversal."""
 
 from dataclasses import dataclass
-from flint import arb, ctx
+from flint import arb
 
 def norm(x, y):
     return (x*x + y*y).sqrt()

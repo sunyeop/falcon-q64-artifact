@@ -61,9 +61,10 @@ fn each_attempt_reads_salt_then_sampler_bytes_from_its_own_pseudorandom_stream()
     }
 }
 
+#[cfg(not(feature = "independent80"))]
 #[test]
 fn seventh_reserve_word_can_select_a_neighbor_then_an_exhausted_reserve_returns_the_mode() {
-    // C pooled_decode and pooled_draw at Falcon-512, isigma word near 2/3,
+    // C q64_decode_block and q64_draw_pair at Falcon-512, isigma word near 2/3,
     // integral centers. The two equal 20-bit prefixes 0x0075d share the last
     // five prefix bytes; they fall on the equality row of offset -6, whose
     // low endpoint word is 0x8dda0eae6ea3ec00.
@@ -84,7 +85,7 @@ fn seventh_reserve_word_can_select_a_neighbor_then_an_exhausted_reserve_returns_
 }
 
 #[test]
-fn public_group_schedule_refills_once_every_64_pairs_after_salt() {
+fn public_group_schedule_refills_once_per_block_after_salt() {
     let hedge = [23; 40];
     let mut expected = [0; 40 + 2 * crate::direct_group::BLOCK_BYTES + 1];
     xof(&[&hedge, &[0]]).read(&mut expected);
@@ -92,7 +93,7 @@ fn public_group_schedule_refills_once_every_64_pairs_after_salt() {
     let mut stream = pseudorandom_stream(&hedge, 0, &mut salt);
     let mut group = super::LeafGroup::new(9);
     for block in expected[40..expected.len()-1].chunks_exact(crate::direct_group::BLOCK_BYTES) {
-        for slot in 0..64 {
+        for slot in 0..crate::direct_group::BLOCK_DRAWS / 2 {
             group.draw(0xaaaa_aaaa_aaaa_aaaa, [0, u64::MAX], slot, &mut stream);
             assert_eq!(&group.bytes[..], block);
         }

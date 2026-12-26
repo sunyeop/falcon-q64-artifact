@@ -8,7 +8,10 @@ use std::{fs, path::Path};
 #[test]
 fn signatures_match_c_selftest_digests() {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../keys");
+    #[cfg(not(feature = "independent80"))]
     let expected = include_str!("../../c/test/expected-direct.txt");
+    #[cfg(feature = "independent80")]
+    let expected = include_str!("../../c/test/expected-independent80.txt");
     for logn in [9usize, 10] {
         let n = 1usize << logn;
         let mut transcript = Shake256::default();

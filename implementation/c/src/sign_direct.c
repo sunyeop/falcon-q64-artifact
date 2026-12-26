@@ -28,7 +28,7 @@ static uint64_t read64(const uint8_t *p)
 }
 
 /* A node multiplier has 63 fractional bits in a signed 64-bit word. */
-static void read_word(rx out, const uint8_t *p)
+static void read_node_multiplier(rx out, const uint8_t *p)
 {
     uint64_t g = read64(p);
     out[0] = (uint32_t)(g << 1); out[1] = (uint32_t)(g >> 31);
@@ -38,9 +38,9 @@ static void read_word(rx out, const uint8_t *p)
 /* The expanded key already contains SHAKE256(f || g)[40].
  * The caller provides all 40 entropy bytes. Reuse the attempt stream
  * for the hedged seed, as each attempt initializes it afresh. */
-static void derive_seed(shake_context *stream, uint8_t seed[40],
-                        const falcon_signing_key *k, const uint8_t mu[64],
-                        const uint8_t entropy[40])
+static void derive_hedged_seed(shake_context *stream, uint8_t seed[40],
+                               const falcon_signing_key *k, const uint8_t mu[64],
+                               const uint8_t entropy[40])
 {
     shake_init(stream, 256);
     shake_inject(stream, "FNDSAZAC", 8);
@@ -55,7 +55,7 @@ falcon_signing_key *falcon_signing_key_new(const uint8_t *payload, size_t len)
 {
     if (!payload || !len) return NULL;
     unsigned logn = payload[0] & 15, format = payload[0] & 0xf0;
-    if (!falcon_degree_valid(logn) || format != FALCON_KEY_TAG)
+    if (!falcon_logn_valid(logn) || format != FALCON_KEY_TAG)
         return NULL;
     size_t n = (size_t)1 << logn, nodes = (logn - 1) * (n / 4);
     if (len != expanded_key_len(logn)) return NULL;
@@ -125,7 +125,7 @@ static inline __attribute__((always_inline)) void leaf(struct walk_state *st, rx
         safe_integer[i] = checked_integer(rx_floor(mu[i]), &st->bad_center);
         fractional[i] = rx_ufrac(mu[i]);
     }
-    falcon_direct_pair(isigma, fractional, st->stream, offset, st->scratch);
+    next_pair_from_stream(isigma, fractional, st->stream, offset, st->scratch, pos, k->logn);
     for (unsigned i = 0; i < 2; ++i) {
         st->z[j + i*h] = (int16_t)(safe_integer[i] + offset[i]);
         t[i][0] = mu[i][0];
@@ -139,7 +139,7 @@ correct_body(rx *out, const rx *a, const uint8_t *gamma, size_t h)
 {
     for (size_t i = 0; i < h; i++) {
         rx coefficient, re, im;
-        read_word(coefficient, gamma + i * FALCON_WORD_BYTES);
+        read_node_multiplier(coefficient, gamma + i * FALCON_WORD_BYTES);
         const uint32_t *s = fndsa_X_MINUS_1_OVER_X_PLUS_1_TIMES_I[h+i];
         int32_t hi = rx_floor(s);
         if (hi < -1 || hi > 1 || (hi == 1 && rx_ufrac(s) != 0)) {
@@ -507,7 +507,7 @@ static int sign_attempt(const falcon_signing_key *k, const uint8_t seed[40], con
  * plus 31 for the alignment of tmp to 32 bytes, as in Pornin's signer. */
 size_t falcon_sign_tmp_size(unsigned logn)
 {
-    return falcon_degree_valid(logn) ? ((size_t)34 << logn) + 31 : 0;
+    return falcon_logn_valid(logn) ? ((size_t)34 << logn) + 31 : 0;
 }
 
 /* Signing from attempt `first` (0 for falcon_sign_tmp) with the caller's
@@ -530,7 +530,7 @@ static size_t sign_from(const falcon_signing_key *k, const void *ctx, size_t ctx
     shake_context stream;
     if (!fndsa_compute_mu(mu, k->hashes, ctx, ctx_len, FNDSA_HASH_ID_RAW, msg, msg_len))
         return 0;
-    derive_seed(&stream, seed, k, mu, entropy);
+    derive_hedged_seed(&stream, seed, k, mu, entropy);
     size_t work_size = n * (2 * sizeof(rx) + 5 * sizeof(uint16_t));
     rx *tree = (rx *)(((uintptr_t)tmp + 31) & ~(uintptr_t)31);
     struct sign_work w;

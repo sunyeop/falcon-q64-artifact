@@ -2,26 +2,18 @@
 center-error bounds certified in Lean (Cert/Online.lean)."""
 
 from fractions import Fraction as F
-import hashlib
 import json
 import math
 import re
-from locations import LEAN, OUTPUT
-from pathlib import Path
-import sys
-
-
-HERE = Path(__file__).resolve().parent
 
 import math_transfer as mt
+from locations import LEAN, OUTPUT
+from parameter_checks import WIDTH_SCALES
+from samplerzac import DIRECT_TREE_ORDER
 
 tr = mt.tr
-
 rt = mt.rt
-
 arb = tr.arb
-
-from samplerzac import DIRECT_TREE_ORDER
 
 U64 = F(1, 2**64)
 
@@ -127,7 +119,7 @@ def cert_params(n):
     words = [F(int(a), int(b)) for a, b in re.findall(r"\((\d+), (\d+)\)", omega)]
     P["omega"] = words[:n.bit_length() - 2]
     assert len(words) == 9 and P["sigmaPlus"] == SIGMA_PLUS
-    assert P["ws"] == tr.dist.scalar.WIDTH_SCALES[n]
+    assert P["ws"] == WIDTH_SCALES[n]
     assert rt.maximum_long_spectrum(n).sqrt() <= tr.a(P["sqrtC"])
     assert all(tr.rotation_errors()[2**(i+2)] <= w for i, w in enumerate(P["omega"]))
     assert f"def sR : ℝ := {tr.S} / {tr.Q}" in text

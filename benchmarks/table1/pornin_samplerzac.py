@@ -9,8 +9,8 @@ revision. Each replaced text must occur once in its file. Three changes:
 2. sign_sampler.c, before x_ffsamp_expkey_fft_deepest: the paired adapter
    samplerzac_pair. At slot 0 of a 64-pair block it reads the next 376 bytes of
    the attempt's SHAKE stream into the workspace and decodes them
-   (pooled_decode); it projects the stored 96-bit isigma (Pornin's leaf
-   value 1/sigma) on [V-, V+] without branches, and draws both offsets with pooled_draw from
+   (q64_decode_block); it projects the stored 96-bit isigma (Pornin's leaf
+   value 1/sigma) on [V-, V+] without branches, and draws both offsets with q64_draw_pair from
    the slot (~off) & 63, as our signer does. The result is floor(t_i) + offset.
 3. x_ffsamp_expkey_fft_deepest: the two x_sampler_next calls become one
    samplerzac_pair call. The second center is formed before the first result
@@ -69,7 +69,7 @@ samplerzac_pair(sampler_state *ss, const rx t0, const rx t1, const rx leaf,
 		shake_extract(&ss->pc, ss->group, FALCON_GROUP_RANDOM_BYTES);
 		memset(ss->group + FALCON_GROUP_RANDOM_BYTES, 0,
 			FALCON_GROUP_CELL_OFFSET - FALCON_GROUP_RANDOM_BYTES);
-		pooled_decode(ss->group, ss->logn);
+		q64_decode_block(ss->group, ss->logn);
 #if defined(HYBRID_DIAG)
 		hyb_refills ++;
 #endif
@@ -88,7 +88,7 @@ samplerzac_pair(sampler_state *ss, const rx t0, const rx t1, const rx leaf,
 	v = hyb_select((uint64_t)(top < 0), lo, v);
 	uint64_t frac[2] = { rx_ufrac(t0), rx_ufrac(t1) };
 	int32_t off[2];
-	pooled_draw(v, frac, off, ss->group, slot);
+	q64_draw_pair(v, frac, off, ss->group, slot);
 	*z0 = (int32_t)((int64_t)rx_floor(t0) + off[0]);
 	*z1 = (int32_t)((int64_t)rx_floor(t1) + off[1]);
 #if defined(HYBRID_DIAG)
@@ -169,8 +169,8 @@ hyb_pair_test(sampler_state *ss, const rx t0, const rx t1, const rx leaf,
 """
 DIAG_REPLACEMENTS = [
     ("sign_sampler.c", '#include "direct_leaf.h"\n', DIAG_DECLS),
-    ("sign_sampler.c", "\t\tpooled_decode(ss->group, ss->logn);\n",
-     "\t\thyb_trace_block(ss->group);\n\t\tpooled_decode(ss->group, ss->logn);\n"),
+    ("sign_sampler.c", "\t\tq64_decode_block(ss->group, ss->logn);\n",
+     "\t\thyb_trace_block(ss->group);\n\t\tq64_decode_block(ss->group, ss->logn);\n"),
     ("sign_sampler.c", "\t*z1 = (int32_t)((int64_t)rx_floor(t1) + off[1]);\n",
      "\t*z1 = (int32_t)((int64_t)rx_floor(t1) + off[1]);\n"
      "\thyb_trace_pair(slot, t0, t1, leaf, (int64_t)rx_floor(t0) + off[0],\n"

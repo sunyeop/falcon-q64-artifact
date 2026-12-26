@@ -23,7 +23,7 @@ def bind(lib, name, result, *args):
     return fn
 
 
-def c_comparisons(code, library, rust_bytes):
+def c_comparisons(code, library, rust_bytes, sampler):
     lib = ct.CDLL(str(library))
     ptr, size, flag = ct.c_void_p, ct.c_size_t, ct.c_int
     prepare = bind(lib, "falcon_prepare_q64", flag, ptr, size, ptr, size)
@@ -34,8 +34,9 @@ def c_comparisons(code, library, rust_bytes):
     sign = bind(lib, "falcon_sign", size, ptr, ptr, size, ptr, size, ptr, ptr, size)
     sign_once = bind(lib, "falcon_sign_prepared", size, ptr, size, ptr, size, ptr, size, ptr, ptr, size)
     verify = bind(lib, "fndsa_verify", flag, ptr, size, ptr, size, ptr, size, ptr, ptr, size)
+    fixture = "expected-direct.txt" if sampler == "shared" else "expected-independent80.txt"
     expected = {(kind, int(n)): digest for kind, n, digest in
-                (line.split() for line in (code/"c/test/expected-direct.txt").read_text().splitlines())}
+                (line.split() for line in (code/"c/test"/fixture).read_text().splitlines())}
     records = {}
     offsets = (0, 1, 7, 15, 31)
     with rust_bytes.open("rb") as rust:
@@ -103,7 +104,8 @@ def main(args):
     cc = shutil.which(args.cc)
     if not cc:
         raise RuntimeError(f"Compiler not found: {args.cc}")
-    with TemporaryDirectory(prefix="falcon-implementation-check-") as td:
+    features = [] if args.sampler == "shared" else ["--features", args.sampler]
+    with TemporaryDirectory(prefix=f"falcon-implementation-{args.sampler}-") as td:
         work = Path(td)
         code = work / "implementation"
         shutil.copytree(HERE.parent / "implementation", code, ignore=shutil.ignore_patterns("build", "target", "__pycache__"))
@@ -113,7 +115,8 @@ def main(args):
             profiles.append("auto")
         def cbuild(profile):
             out = work / ("scalar" if profile == "0" else "avx2")
-            make = ["make", "-j2", "CC="+cc, "SIMD="+profile, "KEYS="+str(code/"keys")]
+            make = ["make", "-j2", "CC="+cc, "SIMD="+profile, "SAMPLER="+args.sampler,
+                    "KEYS="+str(code/"keys")]
             command([*make, "BUILD="+str(out), "test", str(out/"libfalcon_q64.so")], code/"c")
             if args.sanitizers:
                 flags = "-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-strict-aliasing -fPIC"
@@ -127,7 +130,7 @@ def main(args):
             return out
         with ThreadPoolExecutor(max_workers=len(profiles)+1) as pool:
             builds = {mode:pool.submit(cbuild, mode) for mode in profiles}
-            tests = pool.submit(command, ["cargo","test","--locked","--offline","--release"], crate)
+            tests = pool.submit(command, ["cargo","test","--locked","--offline","--release",*features], crate)
             dirs = {mode:f.result() for mode, f in builds.items()}
             test_log = tests.result()
         pattern = r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored"
@@ -137,18 +140,20 @@ def main(args):
         transcript = work / "rust.raw"
         (crate / "examples").mkdir(exist_ok=True)
         shutil.copyfile(HERE / "kat_dump.rs", crate / "examples/kat_dump.rs")
-        command(["cargo","run","--release","--locked","--offline","--example","kat_dump","--",code/"keys",transcript], crate)
+        command(["cargo","run","--release","--locked","--offline",*features,
+                 "--example","kat_dump","--",code/"keys",transcript], crate)
         results = {}
         for mode, directory in dirs.items():
             name = "C portable" if mode == "0" else "C AVX2"
             lib = directory / "libfalcon_q64.so"
-            results[name] = c_comparisons(code, lib, transcript)
+            results[name] = c_comparisons(code, lib, transcript, args.sampler)
             print(f"{name}: 16 expanded keys and 64 signatures matched Rust and the C fixtures")
             if mode == "0":
                 check_public(ct.CDLL(str(lib)), code/"keys")
         if "auto" not in profiles:
             print("AVX2 comparison omitted (scalar-only selection or host lacks x86-64-v3)")
-        report = {"profiles":list(results), "native_rust_tests":sum(int(n) for n, _, _ in counts),
+        report = {"sampler":args.sampler, "profiles":list(results),
+                  "native_rust_tests":sum(int(n) for n, _, _ in counts),
                   "sanitized_c_known_answers":args.sanitizers,
                   "transcript_sha256":hashlib.sha256(transcript.read_bytes()).hexdigest(),
                   "comparisons":results}
@@ -160,6 +165,8 @@ def main(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sampler", choices=["shared", "independent80"], default="shared",
+                        help="Select the same sampler in C and Rust (default shared)")
     parser.add_argument("--cc", default=os.environ.get("CC", "cc"))
     parser.add_argument("--scalar-only", action="store_true", help="Omit the x86-64-v3 path")
     parser.add_argument("--sanitizers", action="store_true", help="Also run C known answers with ASan and UBSan")

@@ -1,22 +1,13 @@
 """Propagate tree and leaf-weight errors into the tree comparison of the signer."""
 
-import argparse
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from fractions import Fraction as F
 from functools import cache
-import hashlib
-import json
-import re
-from math import ceil, isqrt
-from pathlib import Path
-import sys
-import subprocess
 from flint import arb, ctx
 
-HERE = Path(__file__).resolve().parent
-
-from locations import DATA, IMPLEMENTATION
 import distribution_bounds as dist
+from locations import DATA, IMPLEMENTATION
+from parameter_checks import ISIGMA_BOUNDS, SPECTRAL_MEAN_LIMIT as S, WIDTH_SCALES
 
 ctx.prec = 256
 
@@ -25,8 +16,6 @@ H = 2**64
 u = F(1, H)
 
 Q = 12289
-
-from parameter_checks import SPECTRAL_MEAN_LIMIT as S
 
 def canonical_scale(n):
     """The signing width 1.17 sqrt(q) sqrt(log(4n(1+sqrt(n 2^64/4)))/(2 pi^2))."""
@@ -88,8 +77,8 @@ def spectral(n):
 
 @cache
 def projection(n):
-    lo, hi = dist.scalar.SCALAR_PARAMETERS[n][:2]
-    ws = dist.scalar.WIDTH_SCALES[n]
+    lo, hi = ISIGMA_BOUNDS[n]
+    ws = WIDTH_SCALES[n]
     lower, upper = ws*Q/arb(S).sqrt(), ws*arb(S).sqrt()
     assert lower > lo and upper < hi
     scale_ratio = (arb(H)/ws)/canonical_scale(n)
@@ -118,7 +107,7 @@ def centers(n, p, word_check=False):
     assert max(e0,ei,e4) < arb(1)/100
     delta = a(p.width_relative)
     rp, rm = 1+delta, 1/(1-delta)
-    ws = dist.scalar.WIDTH_SCALES[n]
+    ws = WIDTH_SCALES[n]
     scale = arb(H)/ws
     sigma = scale*arb(S).sqrt()/Q*rp**2
     assert sigma < 2
@@ -208,7 +197,7 @@ def gaussian_moment_bounds():
 def bounded_comparison(n,b,A,delta,gamma):
     """Upper bounds on the candidate divergence and its exponential remainder."""
     m = 2*n
-    lo,hi = dist.scalar.SCALAR_PARAMETERS[n][:2]
+    lo, hi = ISIGMA_BOUNDS[n]
     assert F(H,hi)>F(5,4) and F(H,lo)<2
     eps = 2*delta+delta**2
     D = 1-max(1,gamma-1)*eps

@@ -1,19 +1,11 @@
 """Propagate the fixed-point rounding errors through the expanded tree."""
 
-from argparse import ArgumentParser
 from fractions import Fraction as F
 from functools import cache
-import hashlib
-import json
-from locations import DATA, IMPLEMENTATION, OUTPUT
-from pathlib import Path
 import re
-import sys
-import flint
 from flint import arb
 
-HERE = Path(__file__).resolve().parent
-
+from locations import IMPLEMENTATION
 import transfer as tr
 
 Q, S, U, u = tr.Q, tr.S, tr.H, tr.u

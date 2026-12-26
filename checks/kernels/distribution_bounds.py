@@ -1,16 +1,11 @@
 """Read rotation words and bound the norm of a planar rotation."""
 
 from fractions import Fraction as Q
-from math import ceil, isqrt
-from locations import DATA, IMPLEMENTATION, OUTPUT
-from pathlib import Path
-import sys
+from math import isqrt
 from flint import arb, ctx
 
-HERE = Path(__file__).resolve().parent
-
 import check_center as rec
-import check as scalar
+from locations import DATA
 
 ctx.prec = 256
 

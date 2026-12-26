@@ -19,7 +19,7 @@
  *   hybrid_diag synth CASES RESULTS     (H build only)
  * Synthetic inputs of the adapter on a caller-filled block: lines
  * "C logn raw_hex" start a case (raw 376-byte block, decoded with
- * pooled_decode), lines "Q slot t0 t1 leaf" (rx words) call the adapter at
+ * q64_decode_block), lines "Q slot t0 t1 leaf" (rx words) call the adapter at
  * that slot (1 to 63, so no refill). RESULTS gets "R z0 z1 reserve" per Q. */
 #include <inttypes.h>
 #include <stdint.h>
@@ -91,7 +91,7 @@ static int synth(const char *cases, const char *results)
                 ss.group[i] = (uint8_t)b;
             }
             ss.logn = logn;
-            pooled_decode(ss.group, logn);
+            q64_decode_block(ss.group, logn);
         } else if (line[0] == 'Q') {
             unsigned slot;
             rx t0, t1, leaf;

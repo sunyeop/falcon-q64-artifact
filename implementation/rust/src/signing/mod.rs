@@ -297,7 +297,7 @@ impl<'a> SigningKey<'a> {
         let (i0, c0, bad0) = leaf_mu(t[0], st.z[j], zero);
         let (i1, c1, bad1) = leaf_mu(t[1], st.z[second], zero);
         st.bad_center |= bad0 | bad1;
-        let offsets = st.group.draw(isigma, [c0, c1], (!st.cursor) & 63, st.stream);
+        let offsets = st.group.draw(isigma, [c0, c1], (!st.cursor) & crate::direct_group::PAIR_MASK, st.stream);
         st.z[j] = (i0 + offsets[0]) as i16;
         st.z[second] = (i1 + offsets[1]) as i16;
         // The residual keeps the fraction of the center; its integer part is
@@ -485,11 +485,11 @@ fn adjust_branch(left: &mut [TreeWord], correction: &[TreeWord], subtract: bool)
     }
 }
 
-// The random bytes of the current block, the cell descriptors of its 128
-// prefixes (decoded once per block), the reserve-word count and the degree.
+// A refill decodes all prefixes. Only the shared variant needs a counter.
 struct LeafGroup {
     bytes: [u8; crate::direct_group::BLOCK_BYTES],
     cells: [u32; crate::direct_group::BLOCK_DRAWS],
+    #[cfg(not(feature = "independent80"))]
     used: u32,
     logn: usize,
 }
@@ -499,6 +499,7 @@ impl LeafGroup {
         Self {
             bytes: [0; crate::direct_group::BLOCK_BYTES],
             cells: [0; crate::direct_group::BLOCK_DRAWS],
+            #[cfg(not(feature = "independent80"))]
             used: 0,
             logn,
         }
@@ -509,9 +510,14 @@ impl LeafGroup {
         if slot == 0 {
             rng.read(&mut self.bytes);
             crate::direct_group::decode_block(&self.bytes, self.logn, &mut self.cells);
-            self.used = 0;
+            #[cfg(not(feature = "independent80"))]
+            { self.used = 0; }
         }
-        crate::direct_group::draw_pair(isigma, mu, slot, &self.bytes, &self.cells, &mut self.used)
+        crate::direct_group::draw_pair(
+            isigma, mu, slot, &self.bytes, &self.cells,
+            #[cfg(not(feature = "independent80"))]
+            &mut self.used,
+        )
     }
 }
 
@@ -771,7 +777,7 @@ mod attempt_tests {
         (r, out)
     }
 
-    fn find(key: &SigningKey<'_>, attempt: u64, want: bool) -> u32 {
+    fn find_message_for_attempt_result(key: &SigningKey<'_>, attempt: u64, want: bool) -> u32 {
         (0..200_000).find(|&m| attempt_result(key, m, attempt).0 == Some(want)).unwrap()
     }
 
@@ -801,19 +807,19 @@ mod attempt_tests {
         assert_eq!(attempt_label(last, &mut label), 10);
         // Accepted at 2^64-2: a signature with that attempt's salt.
         let len = signature_len(key.logn).unwrap();
-        let m = find(&key, last - 1, true);
+        let m = find_message_for_attempt_result(&key, last - 1, true);
         let (_, salt) = attempt_result(&key, m, last - 1);
         let (r, sig) = sign_from(&key, m, last - 1);
         assert_eq!(r, Some(len));
         assert_eq!(&sig[1..41], &salt);
         assert!(sig[len..].iter().all(|&x| x == 0x5a));
         // Rejected at 2^64-2: attempt 2^64-1 fails and the signature bytes are zeroed.
-        let m = find(&key, last - 1, false);
+        let m = find_message_for_attempt_result(&key, last - 1, false);
         let (r, sig) = sign_from(&key, m, last - 1);
         assert!(r.is_none() && sig[..len].iter().all(|&x| x == 0) && sig[len..].iter().all(|&x| x == 0x5a));
         // Accepted or rejected at 2^64-1: the call fails; from attempt 0 it succeeds.
         for want in [true, false] {
-            let m = find(&key, last, want);
+            let m = find_message_for_attempt_result(&key, last, want);
             let (r, sig) = sign_from(&key, m, last);
             assert!(r.is_none() && sig[..len].iter().all(|&x| x == 0));
             assert_eq!(sign_from(&key, m, 0).0, Some(len));

@@ -17,7 +17,7 @@
 #define FALCON_Q 12289
 #define FALCON_DIAGONAL_MIN_WORD 16
 #define FALCON_DIAGONAL_MAX_WORD (UINT64_C(1) << 24)
-static inline int falcon_degree_valid(unsigned logn) { return logn==9||logn==10; }
+static inline int falcon_logn_valid(unsigned logn) { return logn==9||logn==10; }
 static inline uint64_t falcon_isigma_min(unsigned logn) { return logn==9?FALCON_ISIGMA_MIN_512:FALCON_ISIGMA_MIN_1024; }
 static inline uint64_t falcon_isigma_max(unsigned logn) { return logn==9?FALCON_ISIGMA_MAX_512:FALCON_ISIGMA_MAX_1024; }
 static inline uint64_t falcon_isigma_scale(unsigned logn) { return logn==9?FALCON_ISIGMA_SCALE_512:FALCON_ISIGMA_SCALE_1024; }

@@ -73,14 +73,13 @@ def objects(cc, units, source, flags, output):
         return list(pool.map(compile_unit, units))
 
 
-def make_ours(work, cc, name, build_dir, scalar_decoder, record):
+def make_ours(work, cc, name, build_dir, scalar_decoder, record, *, sampler="shared"):
     """Our library and self-test with the profile flags."""
     common, _, simd = PROFILES[name]
     src = work / "ours/implementation/c"
     argv = ["make", "-j4", "-C", src, "CC=" + cc, "SIMD=" + simd, "BUILD=" + str(build_dir),
+            f"SAMPLER={sampler}", f"SCALAR_DECODER={int(scalar_decoder)}",
             "CFLAGS=" + " ".join(common), "KEYS=" + str(work / "ours/implementation/keys")]
-    if scalar_decoder:
-        argv.append("SCALAR_DECODER=1")
     run_logged(argv + ["all"])
     test = subprocess.run([*map(str, argv), "-s", "test"], check=True, capture_output=True, text=True)
     record.setdefault("self_test", {})[build_dir.name] = test.stdout.splitlines()[-1]

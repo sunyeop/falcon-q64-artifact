@@ -6,10 +6,14 @@ distinct inputs (sigdump.rs, sigdump.c): the message starts with the round
 number as LE32, the context length is round mod 5, and the entropy starts
 with LE32(round), the key index and logn; slot (Falcon-512, key 5, round 26)
 holds a fixed input with an eight-byte message and an empty context. The
-slots in RETRY_SLOTS have inputs whose first attempt is rejected; the script
-asserts this. The C
-driver checks every signature with the c-fn-dsa verifier. Every C transcript
+slots in RETRY_SLOTS exercise a retry in the selected sampler. The C driver
+checks every signature with the c-fn-dsa verifier. Every C transcript
 (16 expanded keys and all signatures) must equal the Rust transcript.
+
+--sampler independent80 selects a separate 80-bit input for each integer.
+--timing-passes P replays the same inputs in alternating order for P paired
+passes after a warm-up. Only signing calls are timed. Each timed transcript
+must equal the previously verified one.
 
 The attempt that produced each signature is recovered independently: the
 script derives hedged = SHAKE256("FNDSAZAC" || S_k || mu || entropy)[0:40]
@@ -28,16 +32,20 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
+from statistics import median
 from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 NORM = {9: 34034726, 10: 70265242}
 # (logn, key index, round) of inputs whose first attempt is rejected.
-RETRY_SLOTS = [(9, 0, 253), (9, 2, 73), (10, 0, 508), (10, 1, 471)]
+RETRY_SLOTS = {
+    "shared": [(9, 0, 253), (9, 2, 73), (10, 0, 508), (10, 1, 471)],
+    "independent80": [(9, 0, 383), (9, 5, 754), (10, 1, 26), (10, 2, 152)],
+}
 
 
-def run(argv, cwd=None):
-    proc = subprocess.run(list(map(str, argv)), cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+def run(argv, cwd=None, env=None):
+    proc = subprocess.run(list(map(str, argv)), cwd=cwd, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if proc.returncode:
         print(proc.stdout, flush=True)
         proc.check_returncode()
@@ -102,19 +110,64 @@ def attempts(keys, rounds, transcript, limit):
     return found
 
 
+def build_rust(crate, sampler, target, flags=None):
+    cmd = ["cargo", "build", "--release", "--locked", "--offline", "--example", "sigdump",
+           "--target-dir", target]
+    if sampler == "independent80":
+        cmd += ["--features", sampler]
+    env = os.environ.copy()
+    if flags is not None:
+        env.pop("CARGO_ENCODED_RUSTFLAGS", None)
+        env["RUSTFLAGS"] = flags
+    run(cmd, crate, env)
+    return target / "release/examples/sigdump"
+
+
+def time_pair(code, build, args, name, simd, reference):
+    flags = ("-C target-cpu=x86-64 -C no-vectorize-loops -C no-vectorize-slp"
+             if simd == "0" else "-C target-cpu=x86-64-v3")
+    rust = build_rust(code / "rust", args.sampler, code.parent / f"rust-{simd}", flags)
+    drivers = [("C", build / "sigdump"), ("Rust", rust)]
+    samples = {n: {"C": [], "Rust": []} for n in (512, 1024)}
+    means = {n: {"C": [], "Rust": []} for n in samples}
+    out, times = build / "replay.bin", build / "times.txt"
+    # A complete warm-up pass precedes the first measured pair.
+    for p in range(-1, args.timing_passes):
+        for language, driver in (drivers if p % 2 == 0 else reversed(drivers)):
+            run([driver, code / "keys", args.rounds, out, times])
+            if out.read_bytes() != reference:
+                raise SystemExit(f"{name} {language}: transcript mismatch on pass {p}")
+            elapsed = {n: [] for n in samples}
+            for line in times.read_text().splitlines():
+                n, ns = map(int, line.split())
+                elapsed[n].append(ns)
+            for n, durations in elapsed.items():
+                if len(durations) != 8 * args.rounds:
+                    raise SystemExit(f"{name} {language}: incomplete timings for Falcon-{n}")
+                if p >= 0:
+                    samples[n][language].append(median(durations) / 1000)
+                    means[n][language].append(sum(durations) / (len(durations) * 1000))
+    for n, columns in samples.items():
+        c, rs = median(columns["C"]), median(columns["Rust"])
+        print(f"[{args.sampler}] {name} Falcon-{n} median us/signature: "
+              f"C {c:.2f}, Rust {rs:.2f}, Rust/C {rs / c:.3f}")
+    return dict(rustflags=flags, passes=args.timing_passes, signatures_per_degree=8 * args.rounds,
+                median_us_per_signature=samples, mean_us_per_signature=means)
+
+
 def compare(code, args, label):
     keys = code / "keys"
     crate = code / "rust"
     (crate / "examples").mkdir(exist_ok=True)
     shutil.copyfile(HERE / "sigdump.rs", crate / "examples/sigdump.rs")
-    run(["cargo", "build", "--release", "--locked", "--offline", "--example", "sigdump"], crate)
+    driver = build_rust(crate, args.sampler, crate / "target")
     rust = code.parent / f"rust-{label}.bin"
-    run([crate / "target/release/examples/sigdump", keys, args.rounds, rust])
+    run([driver, keys, args.rounds, rust])
     reference = rust.read_bytes()
     count = 16 * args.rounds
     record = dict(mode=label, rounds=args.rounds, signatures=count,
                   rust=dict(transcript_sha256=hashlib.sha256(reference).hexdigest(),
-                            rustc=run(["rustc", "--version"]).strip()), builds={})
+                            rustc=run(["rustc", "--version"], crate).strip()), builds={})
     print(f"[{label}] Rust: 16 expanded keys and {count} signatures, transcript SHA-256 "
           f"{record['rust']['transcript_sha256']}")
     for cc in args.cc:
@@ -127,7 +180,8 @@ def compare(code, args, label):
             name = f"{Path(cc).name} {'portable' if simd == '0' else 'AVX2'}"
             build = code.parent / f"{label}-{Path(cc).name}-{simd}"
             c = code / "c"
-            run(["make", "-s", "-j4", "-C", c, "CC=" + cc, "SIMD=" + simd, "BUILD=" + str(build), "all"])
+            run(["make", "-s", "-j4", "-C", c, "CC=" + cc, "SAMPLER=" + args.sampler,
+                 "SIMD=" + simd, "BUILD=" + str(build), "all"])
             arch = "-march=x86-64" if simd == "0" else "-march=x86-64-v3"
             run([cc, "-O2", arch, "-I", c / "include", "-I", c / "vendor/c-fn-dsa", HERE / "sigdump.c",
                  build / "libfalcon_q64.a", "-lm", "-o", build / "sigdump"])
@@ -139,6 +193,8 @@ def compare(code, args, label):
             print(f"[{label}] {name}: {verified}; transcript {'identical to' if same else 'DIFFERENT FROM'} Rust")
             if not same:
                 raise SystemExit(1)
+            if args.timing_passes:
+                record["builds"][name]["timing"] = time_pair(code, build, args, name, simd, reference)
             if args.out:
                 shutil.copyfile(out, args.out / f"{label}-{Path(cc).name}-{simd}.bin")
     if args.out:
@@ -162,7 +218,7 @@ def main(args):
     assert len(distinct) == 16 * args.rounds, "inputs repeat"
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix="falcon-signature-comparison-") as td:
+    with TemporaryDirectory(prefix=f"falcon-signature-{args.sampler}-") as td:
         work = Path(td)
         code = work / "implementation"
         shutil.copytree(HERE.parent / "implementation", code, ignore=shutil.ignore_patterns("build", "target", "__pycache__"))
@@ -179,6 +235,8 @@ def main(args):
                 path.write_text(text)
             print(f"test-only norm bounds {n512} (Falcon-512) and {n1024} (Falcon-1024)")
         label = "forced" if args.forced_retry else "main"
+        if args.sampler != "shared":
+            label += "-" + args.sampler
         found, record = compare(code, args, label)
     if args.forced_retry:
         # Most attempts are rejected: retries and two-byte labels must occur.
@@ -186,7 +244,7 @@ def main(args):
             assert sum(j > 0 for j in found[logn]) > 0, f"no retry at n={1 << logn}"
             assert max(found[logn]) >= 128, f"no two-byte attempt label at n={1 << logn}"
     else:
-        for logn, index, r in RETRY_SLOTS:
+        for logn, index, r in RETRY_SLOTS[args.sampler]:
             if r < args.rounds:
                 j = found[logn][index * args.rounds + r]
                 assert j >= 1, f"slot n={1 << logn} key {index} round {r} was accepted at attempt 0"
@@ -198,10 +256,16 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--rounds", type=int, default=800, help="Signatures per key (default 800)")
+    parser.add_argument("--sampler", choices=RETRY_SLOTS, default="shared")
+    parser.add_argument("--timing-passes", type=int, default=0, metavar="P",
+                        help="Even number of timed pairs after verification (default 0)")
     parser.add_argument("--cc", nargs="+", default=[os.environ.get("CC", "cc")], help="C compilers to test")
     parser.add_argument("--forced-retry", type=int, nargs=2, metavar=("N512", "N1024"),
                         help="Test-only squared-norm bounds that force retries")
     parser.add_argument("--attempt-limit", type=int, default=4096, help="Largest attempt index searched")
     parser.add_argument("--portable-only", action="store_true", help="Compare only the portable C build")
     parser.add_argument("--out", type=Path, help="Directory for the transcripts and the JSON record")
-    main(parser.parse_args())
+    args = parser.parse_args()
+    if args.rounds < 1 or args.timing_passes < 0 or args.timing_passes % 2:
+        parser.error("--rounds must be positive and --timing-passes must be nonnegative and even")
+    main(args)

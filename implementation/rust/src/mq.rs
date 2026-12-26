@@ -1,4 +1,4 @@
-//! Arithmetic modulo q = 12289, translated function by function from the
+//! Arithmetic modulo q = 12289, based on the
 //! scalar code of the reference C implementation (`mq.c`). Residues are
 //! kept in [1, q], so zero is stored as q. Signed and unsigned 16-bit
 //! views share the `i16` arrays of the signer.
@@ -79,28 +79,62 @@ pub(crate) fn ext_to_int(d: &mut [i16]) {
     }
 }
 
+#[inline(always)]
+fn ntt_stage(d: &mut [i16], ht: usize, m: usize) {
+    // Falcon lengths are powers of two. This stage has m groups of 2*ht words.
+    let t = ht << 1;
+    let mut j0 = 0;
+    let gm = &GM[m..2 * m];
+    for i in 0..m {
+        let s = u32::from(gm[i]);
+        let (lo, hi) = d[j0..j0 + t].split_at_mut(ht);
+        // Both halves have ht words. The explicit length avoids a check per butterfly.
+        let hi = &mut hi[..ht];
+        for j in 0..ht {
+            let x1 = word(lo[j]);
+            let x2 = mmul(word(hi[j]), s);
+            lo[j] = add(x1, x2) as u16 as i16;
+            hi[j] = sub(x1, x2) as u16 as i16;
+        }
+        j0 += t;
+    }
+}
+
 pub(crate) fn int_to_ntt(d: &mut [i16]) {
     let mut t = d.len();
     let mut m = 1;
     while m < d.len() {
         let ht = t >> 1;
-        let mut j0 = 0;
-        let gm = &GM[m..2 * m];
-        for i in 0..m {
-            let s = u32::from(gm[i]);
-            let (lo, hi) = d[j0..j0 + t].split_at_mut(ht);
-            // Both halves hold ht words; saying so removes a bounds check per butterfly.
-            let hi = &mut hi[..ht];
-            for j in 0..ht {
-                let x1 = word(lo[j]);
-                let x2 = mmul(word(hi[j]), s);
-                lo[j] = add(x1, x2) as u16 as i16;
-                hi[j] = sub(x1, x2) as u16 as i16;
-            }
-            j0 += t;
+        // Constant widths can help LLVM vectorize across short groups.
+        // The width depends only on the public transform length and stage.
+        match ht {
+            1 => ntt_stage(d, 1, m),
+            2 => ntt_stage(d, 2, m),
+            4 => ntt_stage(d, 4, m),
+            8 => ntt_stage(d, 8, m),
+            _ => ntt_stage(d, ht, m),
         }
         t = ht;
         m <<= 1;
+    }
+}
+
+#[inline(always)]
+fn intt_stage(d: &mut [i16], t: usize, hm: usize) {
+    let dt = t << 1;
+    let mut j0 = 0;
+    let igm = &IGM[hm..2 * hm];
+    for i in 0..hm {
+        let s = u32::from(igm[i]);
+        let (lo, hi) = d[j0..j0 + dt].split_at_mut(t);
+        let hi = &mut hi[..t];
+        for j in 0..t {
+            let x1 = word(lo[j]);
+            let x2 = word(hi[j]);
+            lo[j] = half(add(x1, x2)) as u16 as i16;
+            hi[j] = mmul(sub(x1, x2), s) as u16 as i16;
+        }
+        j0 += dt;
     }
 }
 
@@ -108,22 +142,15 @@ pub(crate) fn ntt_to_int(d: &mut [i16]) {
     let mut t = 1;
     let mut hm = d.len() >> 1;
     while hm != 0 {
-        let dt = t << 1;
-        let mut j0 = 0;
-        let igm = &IGM[hm..2 * hm];
-        for i in 0..hm {
-            let s = u32::from(igm[i]);
-            let (lo, hi) = d[j0..j0 + dt].split_at_mut(t);
-            let hi = &mut hi[..t];
-            for j in 0..t {
-                let x1 = word(lo[j]);
-                let x2 = word(hi[j]);
-                lo[j] = half(add(x1, x2)) as u16 as i16;
-                hi[j] = mmul(sub(x1, x2), s) as u16 as i16;
-            }
-            j0 += dt;
+        // Use the same four short widths in reverse order.
+        match t {
+            1 => intt_stage(d, 1, hm),
+            2 => intt_stage(d, 2, hm),
+            4 => intt_stage(d, 4, hm),
+            8 => intt_stage(d, 8, hm),
+            _ => intt_stage(d, t, hm),
         }
-        t = dt;
+        t <<= 1;
         hm >>= 1;
     }
 }
